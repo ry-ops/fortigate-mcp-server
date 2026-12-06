@@ -121,3 +121,37 @@ def test_ssl_verify_ca_bundle(tmp_path):
     assert ctx.verify_mode.name == "CERT_REQUIRED" and ctx.check_hostname
     with pytest.raises(ValueError, match="CA bundle not found"):
         client_mod.ssl_verify(str(tmp_path / "missing.pem"), "X_VERIFY_SSL")
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    ("", False), ("true", True), ("1", True), ("YES", True), (" on ", True),
+    ("false", False), ("0", False), ("no", False), ("Off", False),
+])
+def test_env_flag_accepts_the_usual_forms(monkeypatch, raw, expected):
+    monkeypatch.setenv("X_FLAG", raw)
+    assert client_mod.env_flag("X_FLAG", False) is expected
+
+
+def test_env_flag_rejects_anything_else(monkeypatch):
+    monkeypatch.setenv("X_FLAG", "maybe")
+    with pytest.raises(ValueError, match="X_FLAG='maybe'"):
+        client_mod.env_flag("X_FLAG", False)
+
+
+@pytest.mark.parametrize(("raw", "read_only", "starts"), [
+    ("1", True, True), ("yes", True, True), ("false", False, True), ("maybe", True, False),
+])
+def test_read_only_setting_fails_closed(raw, read_only, starts):
+    """FORTIGATE_READ_ONLY=1 used to leave writes on; an unknown value must refuse to start."""
+    import os
+    import subprocess
+    import sys
+
+    code = ("import fortigate_mcp.client as c; print(c.FORTIGATE_READ_ONLY, flush=True); "
+            "c._validate_config()")
+    env = {**os.environ, "FORTIGATE_READ_ONLY": raw, "FORTIGATE_HOST": "fgt.test", "FORTIGATE_API_TOKEN": "t"}
+    p = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd="/")
+    assert p.stdout.strip() == str(read_only)
+    assert (p.returncode == 0) is starts
+    if not starts:
+        assert "FORTIGATE_READ_ONLY='maybe'" in p.stderr

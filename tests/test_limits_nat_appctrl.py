@@ -157,3 +157,39 @@ async def test_service_group_create(fgt):
     c, rec = fgt
     await firewall.handle("create_service_group", {"name": "K3S-MGMT", "members": ["SSH", "K8S-API", "PING"]}, c)
     assert rec.body() == {"name": "K3S-MGMT", "member": [{"name": "SSH"}, {"name": "K8S-API"}, {"name": "PING"}]}
+
+
+async def test_delete_port_forward_checks_every_policy_before_changing_any(fgt):
+    c, rec = fgt
+    rec.respond("GET", POLICIES, 200, {"results": [
+        {"policyid": 3, "dstaddr": [{"name": "VIP-WEB"}, {"name": "VIP-B"}]},
+        {"policyid": 4, "dstaddr": [{"name": "VIP-WEB"}]}]})
+    with pytest.raises(ValueError, match="Policy 4 would be left with no destination"):
+        await nat.handle("delete_port_forward", {"name": "VIP-WEB", "detach": True}, c)
+    assert not any(r.method in ("PUT", "DELETE") for r in rec.requests)
+
+
+async def test_delete_port_forward_rolls_back_when_the_delete_fails(fgt):
+    c, rec = fgt
+    rec.respond("GET", POLICIES, 200, {"results": [
+        {"policyid": 3, "dstaddr": [{"name": "VIP-WEB"}, {"name": "VIP-B"}]},
+        {"policyid": 5, "dstaddr": [{"name": "VIP-C"}, {"name": "VIP-WEB"}]}]})
+    rec.respond("DELETE", "/api/v2/cmdb/firewall/vip/VIP-WEB", 500, {"status": "error", "cli_error": "in use"})
+    with pytest.raises(Exception, match="in use"):
+        await nat.handle("delete_port_forward", {"name": "VIP-WEB", "detach": True}, c)
+    puts = [(r.url.path, rec.body(i)) for i, r in enumerate(rec.requests) if r.method == "PUT"]
+    assert puts == [
+        ("/api/v2/cmdb/firewall/policy/3", {"dstaddr": [{"name": "VIP-B"}]}),
+        ("/api/v2/cmdb/firewall/policy/5", {"dstaddr": [{"name": "VIP-C"}]}),
+        ("/api/v2/cmdb/firewall/policy/5", {"dstaddr": [{"name": "VIP-C"}, {"name": "VIP-WEB"}]}),
+        ("/api/v2/cmdb/firewall/policy/3", {"dstaddr": [{"name": "VIP-WEB"}, {"name": "VIP-B"}]}),
+    ]
+
+
+async def test_delete_port_forward_refuses_a_vip_in_a_group(fgt):
+    c, rec = fgt
+    rec.respond("GET", "/api/v2/cmdb/firewall/vipgrp", 200, {"results": [
+        {"name": "WEB-GRP", "member": [{"name": "VIP-WEB"}]}]})
+    with pytest.raises(ValueError, match="WEB-GRP"):
+        await nat.handle("delete_port_forward", {"name": "VIP-WEB"}, c)
+    assert not any(r.method in ("PUT", "DELETE") for r in rec.requests)

@@ -16,6 +16,21 @@ All notable changes to this project are documented here. The format is based on
   profile can't see. FortiOS counts super_admin accounts in `matched_count` but leaves them out
   of the results for other profiles, so the audit looked clean. It now warns how many entries
   were hidden and not audited.
+- `delete_port_forward` could leave things half-done: it checked "would this policy be left
+  with no destination?" only after it had already changed earlier policies, and a failed step
+  left the VIP detached from some policies but not deleted. It now checks every policy first
+  and restores the policies it changed when a later step fails. It also refuses a VIP that is a
+  member of a VIP group, naming the group, instead of failing at the DELETE.
+
+### Security
+- `FORTIGATE_READ_ONLY` only recognised the exact value `true`: `1`, `yes` or `on` left
+  writes **enabled** without a warning. It now accepts the same forms as `*_VERIFY_SSL`, and
+  any other value stops the server at startup. The startup line always states the mode.
+- `backup_config` wrote to any path the model passed, overwrote existing files and left
+  the backup (admin password hashes, encrypted keys) world-readable. It now writes only inside
+  `FORTIGATE_BACKUP_DIR` (default: the working directory), creates the file with mode 600 and
+  refuses to overwrite one unless `overwrite=true`. **Breaking:** `output_path` is replaced
+  by `filename`.
 
 ## [1.1.3] - 2026-10-11
 

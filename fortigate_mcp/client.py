@@ -14,6 +14,19 @@ from dotenv import load_dotenv
 load_dotenv()
 
 _OFF = ("false", "0", "no", "off")
+_ON = ("true", "1", "yes", "on")
+
+
+def env_flag(var: str, default: bool) -> bool:
+    """Read a true/false setting. Accepts true/false, 1/0, yes/no, on/off; raises on anything else."""
+    raw = os.getenv(var, "").strip().lower()
+    if raw == "":
+        return default
+    if raw in _ON:
+        return True
+    if raw in _OFF:
+        return False
+    raise ValueError(f"{var}={os.getenv(var)!r} is not one of {', '.join(_ON + _OFF)}")
 
 
 def tls_verify(var: str) -> bool | str:
@@ -52,11 +65,20 @@ FORTIGATE_USERNAME = os.getenv("FORTIGATE_USERNAME", "")
 FORTIGATE_PASSWORD = os.getenv("FORTIGATE_PASSWORD", "")
 FORTIGATE_VDOM = os.getenv("FORTIGATE_VDOM", "root")
 FORTIGATE_VERIFY_SSL = tls_verify("FORTIGATE_VERIFY_SSL")
-FORTIGATE_READ_ONLY = os.getenv("FORTIGATE_READ_ONLY", "false").lower() == "true"
+try:
+    FORTIGATE_READ_ONLY = env_flag("FORTIGATE_READ_ONLY", False)
+    _READ_ONLY_ERROR = ""
+except ValueError as e:
+    # Fail closed: an unreadable value must never leave writes on. _validate_config refuses to start.
+    FORTIGATE_READ_ONLY = True
+    _READ_ONLY_ERROR = str(e)
 FORTIGATE_TIMEOUT = float(os.getenv("FORTIGATE_TIMEOUT", "30"))
 
 
 def _validate_config() -> None:
+    if _READ_ONLY_ERROR:
+        print(f"Error: {_READ_ONLY_ERROR}", file=sys.stderr)
+        sys.exit(1)
     if not FORTIGATE_HOST:
         print("Error: FORTIGATE_HOST must be set", file=sys.stderr)
         sys.exit(1)

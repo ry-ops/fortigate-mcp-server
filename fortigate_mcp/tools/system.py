@@ -147,12 +147,17 @@ TOOLS = [
     {
         "name": "backup_config",
         "description": (
-            "Back up the full running configuration (FortiOS CLI text) to a local file and return "
-            "its path and size. Allowed in read-only mode. Configs are hundreds of KB, so the text "
-            "itself is not returned."
+            "Back up the full running configuration (FortiOS CLI text) to a file in "
+            "FORTIGATE_BACKUP_DIR (default: the server's working directory) and return its path and "
+            "size. The file holds password hashes and keys, so it is created readable only by you "
+            "(mode 600) and never overwrites an existing file unless overwrite=true. Allowed in "
+            "read-only mode. Configs are hundreds of KB, so the text itself is not returned."
         ),
         "inputSchema": schema(
-            {"output_path": STR("File to write (default ./fortigate-<hostname>-<timestamp>.conf)")}
+            {
+                "filename": STR("File name inside FORTIGATE_BACKUP_DIR (default fortigate-<hostname>-<timestamp>.conf)"),
+                "overwrite": BOOL("Replace an existing file of that name (default false)"),
+            }
         ),
     },
     {
@@ -193,6 +198,17 @@ PBKDF2_SINCE = {(7, 2): (7, 2, 11), (7, 4): (7, 4, 8), (7, 6): (7, 6, 1)}
 ADMIN_ACCESS = ("https", "ssh", "http", "telnet")
 OPEN_TRUSTHOSTS = {"0.0.0.0 0.0.0.0", "::/0"}
 SEVERITY = {"critical": 0, "warn": 1, "info": 2}
+
+
+def _backup_path(filename: str) -> Path:
+    """A path inside FORTIGATE_BACKUP_DIR; refuses names that point anywhere else."""
+    base = Path(os.path.expanduser(os.getenv("FORTIGATE_BACKUP_DIR") or ".")).resolve()
+    if not base.is_dir():
+        raise ValueError(f"FORTIGATE_BACKUP_DIR {base} is not a directory")
+    path = (base / filename).resolve()
+    if path.parent != base:
+        raise ValueError(f"filename must be a plain file name inside {base}, not a path: {filename!r}")
+    return path
 
 
 async def _backup_text(client: FortiGateClient, v: dict[str, Any]) -> str:
@@ -493,9 +509,17 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         header = text.splitlines()[0]
         m = re.search(r'^\s*set hostname "([^"]+)"', text, re.M)
         hostname = m.group(1) if m else "fortigate"
-        path = Path(args.get("output_path") or f"fortigate-{hostname}-{time.strftime('%Y%m%d-%H%M%S')}.conf")
-        path.write_text(text)
-        return {"path": str(path.resolve()), "bytes": len(text.encode()), "config_version": header}
+        path = _backup_path(args.get("filename") or f"fortigate-{hostname}-{time.strftime('%Y%m%d-%H%M%S')}.conf")
+        data = text.encode()
+        flags = os.O_WRONLY | os.O_CREAT | (os.O_TRUNC if args.get("overwrite") else os.O_EXCL)
+        try:
+            fd = os.open(path, flags, 0o600)
+        except FileExistsError:
+            raise ValueError(f"{path} already exists; pass overwrite=true or another filename") from None
+        with os.fdopen(fd, "wb") as f:
+            os.fchmod(f.fileno(), 0o600)  # an overwritten file keeps its old mode otherwise
+            f.write(data)
+        return {"path": str(path), "bytes": len(data), "config_version": header}
 
     elif name == "forticonverter_setup_prompt":
         if args.get("hide") is not None:
