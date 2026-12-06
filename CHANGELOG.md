@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- Infrastructure tools (coverage phase 6), in a new `infrastructure` toolset: `create_vlan` and
+  `delete_vlan` (evaluation interface limit checked), zones (`list_zones`, `create_zone`,
+  `update_zone`, `delete_zone`; names the policies that keep an interface out of a zone),
+  `create_dhcp_server` (range checked against the interface subnet), `delete_dhcp_server`,
+  `revoke_dhcp_leases`, IP pools, schedules, traffic shapers and shaping policies.
+
 ### Changed
 - ROADMAP.md: shipped items moved to **Done**, the API coverage table updated, and what is left
   listed under **Next**.
