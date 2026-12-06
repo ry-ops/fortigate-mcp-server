@@ -6,6 +6,7 @@ from typing import Any
 
 from ..client import FortiGateClient
 from ._common import (
+    ENUM,
     EXTRA,
     INT,
     LIST_PROPS,
@@ -47,6 +48,26 @@ TOOLS = [
         ),
     },
     {
+        "name": "update_static_route",
+        "description": (
+            "Change a static route by its sequence number (seq_num from list_static_routes): "
+            "destination, gateway, interface, distance, comment, or enable/disable it."
+        ),
+        "inputSchema": schema(
+            {
+                "seq_num": INT("Route sequence number"),
+                "dst": STR("New destination in CIDR or 'ip mask' form"),
+                "gateway": STR("New next-hop IP"),
+                "device": STR("New outgoing interface"),
+                "distance": INT("Administrative distance"),
+                "status": ENUM("enable or disable", ("enable", "disable")),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
+            ["seq_num"],
+        ),
+    },
+    {
         "name": "delete_static_route",
         "description": "Delete a static route by its sequence number (seq-num from list_static_routes).",
         "inputSchema": schema({"seq_num": INT("Route sequence number")}, ["seq_num"]),
@@ -70,6 +91,18 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
                 data[attr] = args[arg]
         data.update(args.get("extra") or {})
         return write_result(await client.post(STATIC, data, v))
+
+    elif name == "update_static_route":
+        data = {}
+        if args.get("dst"):
+            data["dst"] = subnet(args["dst"])
+        for arg in ("gateway", "device", "distance", "status", "comment"):
+            if args.get(arg) is not None:
+                data[arg] = args[arg]
+        data.update(args.get("extra") or {})
+        if not data:
+            raise ValueError("Nothing to change: give dst, gateway, device, distance, status or comment")
+        return write_result(await client.put(f"{STATIC}/{args['seq_num']}", data, v))
 
     elif name == "delete_static_route":
         return write_result(await client.delete(f"{STATIC}/{args['seq_num']}", v))

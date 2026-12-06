@@ -108,6 +108,22 @@ TOOLS = [
         ),
     },
     {
+        "name": "update_dns_record",
+        "description": (
+            "Change a record in a local DNS zone in place, by its id (see list_dns_zones), "
+            "instead of deleting and re-adding it."
+        ),
+        "inputSchema": schema(
+            {
+                "zone": STR("Zone object name"),
+                "id": INT("Record id"),
+                **RECORD_SCHEMA["properties"],
+                "status": ENUM("enable or disable", ("enable", "disable")),
+            },
+            ["zone", "id"],
+        ),
+    },
+    {
         "name": "delete_dns_record",
         "description": "Delete a record from a local DNS zone by its id (see list_dns_zones).",
         "inputSchema": schema({"zone": STR("Zone object name"), "id": INT("Record id")}, ["zone", "id"]),
@@ -240,6 +256,27 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         rec = _record(args, 0)  # validate before touching the device
         rec["id"] = await _next_id(client, path, v)
         return write_result(await client.post(path, rec, v))
+
+    elif name == "update_dns_record":
+        if "*" in (args.get("hostname") or ""):
+            raise ValueError(f"FortiOS rejects wildcard hostnames ({args['hostname']!r})")
+        data = body(
+            args,
+            {
+                "hostname": "hostname",
+                "type": "type",
+                "ip": "ip",
+                "ipv6": "ipv6",
+                "canonical_name": "canonical-name",
+                "ttl": "ttl",
+                "status": "status",
+            },
+        )
+        if not data:
+            raise ValueError("Nothing to change")
+        return write_result(
+            await client.put(f"{DNS_DB}/{mkey(args['zone'])}/dns-entry/{args['id']}", data, v)
+        )
 
     elif name == "delete_dns_record":
         return write_result(await client.delete(f"{DNS_DB}/{mkey(args['zone'])}/dns-entry/{args['id']}", v))

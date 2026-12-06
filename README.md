@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 92 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 102 MCP tools" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
@@ -178,7 +178,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 <!-- TOOLS:START -->
 
-**92 tools** in 15 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
+**102 tools** in 16 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
 
 <details><summary><b>System, license and interfaces</b> · 18</summary>
 
@@ -215,7 +215,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
-<details><summary><b>Firewall policies, addresses and services</b> · 24</summary>
+<details><summary><b>Firewall policies, addresses and services</b> · 26</summary>
 
 | Tool | What it does |
 |---|---|
@@ -238,6 +238,8 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 | `delete_address_group` | Delete an address group (fails while a policy still uses it). |
 | `list_services` | List custom firewall services (port definitions). |
 | `create_service` | Create a custom TCP/UDP service. |
+| `get_service` | One custom service with its protocol, port ranges and category. |
+| `update_service` | Change a custom service's ports or comment. |
 | `list_service_groups` | List service groups and their members. |
 | `create_service_group` | Create a service group, e.g. K3S-MGMT = [SSH, K8S-API, PING]. |
 | `update_service_group` | Update a service group. members replaces the whole member list. |
@@ -246,12 +248,13 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
-<details><summary><b>Port forwards (VIPs)</b> · 3</summary>
+<details><summary><b>Port forwards (VIPs)</b> · 4</summary>
 
 | Tool | What it does |
 |---|---|
 | `list_port_forwards` | List virtual IPs (port forwards / static NAT) and the policies that use each one. |
 | `create_port_forward` | Create a port forward (VIP): traffic arriving on extintf at extip:extport goes to mappedip:mappedport. |
+| `update_port_forward` | Change a port forward (VIP): external or internal IP and ports, protocol, interface or comment. |
 | `delete_port_forward` | Delete a VIP. |
 
 </details>
@@ -307,18 +310,31 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
-<details><summary><b>Routing</b> · 4</summary>
+<details><summary><b>Routing</b> · 5</summary>
 
 | Tool | What it does |
 |---|---|
 | `get_routing_table` | Active IPv4 routing table (connected, static, DHCP-learned and dynamic routes). |
 | `list_static_routes` | List configured static routes. |
 | `create_static_route` | Add a static route. |
+| `update_static_route` | Change a static route by its sequence number (seq_num from list_static_routes): destination, gateway, interface, distance, comment, or enable/disable it. |
 | `delete_static_route` | Delete a static route by its sequence number (seq-num from list_static_routes). |
 
 </details>
 
-<details><summary><b>DNS and DHCP</b> · 14</summary>
+<details><summary><b>Daily operations: lookups, sessions, counters, VDOMs</b> · 5</summary>
+
+| Tool | What it does |
+|---|---|
+| `policy_lookup` | Which firewall policy a flow would match: give the incoming interface, source IP, destination and protocol (and port). |
+| `route_lookup` | Which route the FortiGate uses to reach a destination (longest match, as forwarding would). |
+| `clear_sessions` | Close sessions through the firewall, e.g. after changing a policy so existing connections pick up the change. |
+| `reset_policy_stats` | Reset hit counts, byte and packet counters of one firewall policy, or of all policies with all=true. |
+| `list_vdoms` | List the VDOMs this token can see. |
+
+</details>
+
+<details><summary><b>DNS and DHCP</b> · 15</summary>
 
 | Tool | What it does |
 |---|---|
@@ -330,6 +346,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 | `create_dns_zone` | Create a local DNS zone. view=shadow serves internal clients. |
 | `delete_dns_zone` | Delete a local DNS zone and all its records. |
 | `add_dns_record` | Add a record to a local DNS zone. |
+| `update_dns_record` | Change a record in a local DNS zone in place, by its id (see list_dns_zones), instead of deleting and re-adding it. |
 | `delete_dns_record` | Delete a record from a local DNS zone by its id (see list_dns_zones). |
 | `list_dhcp_servers` | List DHCP servers with their ranges, options and reservations. |
 | `list_dhcp_leases` | Current DHCP leases handed out by the FortiGate. |
