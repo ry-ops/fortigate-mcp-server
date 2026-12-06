@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 126 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 140 MCP tools" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
@@ -178,7 +178,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 <!-- TOOLS:START -->
 
-**126 tools** in 18 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
+**140 tools** in 19 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
 
 <details><summary><b>System, license and interfaces</b> · 18</summary>
 
@@ -372,6 +372,27 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
+<details><summary><b>Protection on any license: threat feeds, URL and DNS lists, ACME</b> · 14</summary>
+
+| Tool | What it does |
+|---|---|
+| `list_threat_feeds` | External threat feeds (system/external-resource): IP, domain, URL-category or malware-hash lists the FortiGate downloads on a schedule. |
+| `create_threat_feed` | Add an external threat feed from a URL (a plain-text list, one entry per line). type address makes an address object to block in policies; domain a DNS filter category; category a web filter category. |
+| `refresh_threat_feed` | Download a threat feed now instead of waiting for its refresh interval. |
+| `get_threat_feed_entries` | The entries a threat feed currently holds, as the FortiGate last downloaded them. |
+| `delete_threat_feed` | Delete a threat feed (fails while a policy or profile still uses it). |
+| `list_url_filters` | Web filter URL lists (webfilter/urlfilter) with their entries. |
+| `add_url_filter_entries` | Add URLs to a web filter URL list, creating the list if it doesn't exist. |
+| `remove_url_filter_entries` | Remove URLs from a web filter URL list. |
+| `list_dns_filters` | DNS filter domain lists (dnsfilter/domain-filter) with their entries. |
+| `add_dns_filter_entries` | Add domains to a DNS filter domain list, creating the list if it doesn't exist. |
+| `remove_dns_filter_entries` | Remove domains from a DNS filter domain list. |
+| `request_acme_certificate` | Get a free certificate from Let's Encrypt (ACME) for the FortiGate, the clean fix for untrusted admin certificates. |
+| `get_acme_status` | Status of an ACME certificate request: pending, issued (with expiry) or failed. |
+| `use_admin_certificate` | Serve the admin GUI and REST API with a local certificate (system/global admin-server-cert). |
+
+</details>
+
 <details><summary><b>DNS and DHCP</b> · 15</summary>
 
 | Tool | What it does |
@@ -477,7 +498,7 @@ Things this server handles because they bit us on a real FortiGate-VM:
 | `FORTIGATE_VERIFY_SSL` | `true` | Verify the TLS certificate: `true`, `false` (warns at startup) or the path to a CA bundle |
 | `FORTIGATE_READ_ONLY` | `false` | Refuse every POST/PUT/DELETE before it reaches the FortiGate. Takes `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value stops the server at startup |
 | `FORTIGATE_TIMEOUT` | `30` | Request timeout in seconds |
-| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `identity`, `connectivity`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `identity`, `connectivity`, `protection`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
 | `FORTIGATE_BACKUP_DIR` | working directory | Where `backup_config` writes. Backups are created with mode 600 and never overwrite a file unless asked |
 | `K8S_KUBECONFIG` / `K8S_CONTEXT` | | Enables the Kubernetes tools |
 | `PROXMOX_HOST`, `PROXMOX_USER`, `PROXMOX_TOKEN_NAME`, `PROXMOX_TOKEN_VALUE`, `PROXMOX_PORT`, `PROXMOX_VERIFY_SSL` | | Enables the Proxmox tools. `PROXMOX_VERIFY_SSL` works like `FORTIGATE_VERIFY_SSL` and defaults to `true` |
