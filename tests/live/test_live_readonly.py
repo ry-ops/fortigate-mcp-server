@@ -20,7 +20,9 @@ from fortigate_mcp.client import FortiGateClient
 
 pytestmark = [
     pytest.mark.live,
-    pytest.mark.skipif(os.getenv("FORTIGATE_LIVE") != "1", reason="set FORTIGATE_LIVE=1 to run against a FortiGate"),
+    pytest.mark.skipif(
+        os.getenv("FORTIGATE_LIVE") != "1", reason="set FORTIGATE_LIVE=1 to run against a FortiGate"
+    ),
 ]
 
 # Arguments for read tools that need some; the rest run with {}.
