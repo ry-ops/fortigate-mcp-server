@@ -64,7 +64,7 @@ TOOLSETS: dict[str, ModuleType] = {
 OPTIONAL = {"k8s": kube_integration.enabled, "pve": pve_integration.enabled}
 
 READ_PREFIXES = ("get_", "list_", "search_", "describe_", "audit_", "diff_")
-READ_TOOLS = {"k8s_cluster_overview", "identify_clients"}
+READ_TOOLS = {"k8s_cluster_overview", "identify_clients", "policy_lookup", "route_lookup"}
 # Write only a file on this machine, never the FortiGate.
 LOCAL_FILE_TOOLS = {"backup_config", "download_certificate"}
 # Read unless asked to change something.
@@ -93,6 +93,54 @@ NOT_IDEMPOTENT = {
 # Writes that only add something new.
 ADDITIVE_PREFIXES = ("create_", "add_", "save_")
 NOT_DESTRUCTIVE = {"update_fortiguard", "forticonverter_setup_prompt", "run_security_rating"}
+
+
+FINDING = {
+    "type": "object",
+    "properties": {
+        "severity": {"type": "string", "enum": ["critical", "warn", "info"]},
+        "check": {"type": "string"},
+        "detail": {"type": "string"},
+        "fix": {"type": "string"},
+    },
+    "required": ["severity", "check", "detail"],
+}
+AUDIT_OUTPUT = {
+    "type": "object",
+    "properties": {
+        "summary": {
+            "type": "object",
+            "properties": {k: {"type": "integer"} for k in ("critical", "warn", "info")},
+        },
+        "findings": {"type": "array", "items": FINDING},
+    },
+    "required": ["summary", "findings"],
+}
+# Tools whose results follow a fixed shape, declared so clients can rely on it.
+OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
+    "audit_hardening": AUDIT_OUTPUT,
+    "audit_admin_access": AUDIT_OUTPUT,
+    "audit_policy_protection": AUDIT_OUTPUT,
+    "policy_lookup": {
+        "type": "object",
+        "properties": {
+            "success": {"type": "boolean"},
+            "match": {"type": "boolean"},
+            "policy_id": {"type": "integer"},
+            "policy_action": {"type": "string"},
+            "note": {"type": "string"},
+        },
+    },
+    "get_system_status": {
+        "type": "object",
+        "properties": {
+            "hostname": {"type": "string"},
+            "version": {"type": "string"},
+            "serial": {"type": "string"},
+            "uptime": {"type": "string"},
+        },
+    },
+}
 
 
 def kind(name: str, input_schema: dict[str, Any]) -> str:
@@ -164,6 +212,7 @@ def build(read_only: bool, toolsets: list[str]) -> tuple[list[Tool], dict[str, M
                     description=t["description"],
                     inputSchema=t["inputSchema"],
                     annotations=annotations(t["name"], t["inputSchema"]),
+                    outputSchema=OUTPUT_SCHEMAS.get(t["name"]),
                 )
             )
             owner[t["name"]] = mod

@@ -472,6 +472,21 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 Tools take friendly arguments and build the FortiOS body for you: CIDR (`10.0.0.0/24`) instead of `ip mask`, plain lists (`["port1"]`) instead of `[{"name": "port1"}]`, and booleans instead of `enable`/`disable`. Create and update tools also accept `extra`, merged into the request body as-is, for attributes a tool does not model. Anything without a dedicated tool is reachable through `fortigate_api`.
 
+## Resources and prompts
+
+Besides tools, the server offers MCP **resources** a client can attach without a tool call:
+
+| URI | What |
+|---|---|
+| `fortigate://status` | Model, serial, firmware, hostname, uptime |
+| `fortigate://audit/hardening` | The hardening audit, findings in fix order |
+| `fortigate://schema/index` | Every cmdb and monitor endpoint (token must be allowed to list them) |
+| `fortigate://config/running` | Running configuration as CLI text, secrets masked (makes a logged backup) |
+
+And **prompts** for the common workflows: `harden_fortigate`, `check_advisory` (paste an advisory), `troubleshoot_flow` (source, destination, port) and `zero_to_firewall`. In Claude Code they appear as `/mcp__fortigate__<name>`.
+
+The audits, `policy_lookup` and `get_system_status` declare an output schema, and every tool result also comes back as `structuredContent` (lists wrapped as `{"results": [...]}`).
+
 ## Safety model
 
 | Guard | What it does |

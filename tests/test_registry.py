@@ -51,3 +51,11 @@ def test_unconfigured_integrations_are_left_out(monkeypatch):
     monkeypatch.setitem(registry.OPTIONAL, "k8s", lambda: False)
     tools, _, _ = registry.build(False, ["k8s", "logs"])
     assert not any(t.name.startswith("k8s_") for t in tools)
+
+
+def test_lookups_stay_in_read_only_mode():
+    # They only ask FortiOS a question; hiding them in read-only mode was a bug.
+    tools, _, hidden = registry.build(True, list(registry.TOOLSETS))
+    names = {t.name for t in tools}
+    assert {"policy_lookup", "route_lookup"} <= names
+    assert not {"policy_lookup", "route_lookup"} & set(hidden)

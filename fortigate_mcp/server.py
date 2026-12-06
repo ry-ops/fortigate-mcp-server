@@ -29,12 +29,18 @@ from mcp.server import Server, ServerRequestContext
 from mcp.types import (
     CallToolRequestParams,
     CallToolResult,
+    GetPromptRequestParams,
+    GetPromptResult,
+    ListPromptsResult,
+    ListResourcesResult,
     ListToolsResult,
     PaginatedRequestParams,
+    ReadResourceRequestParams,
+    ReadResourceResult,
     TextContent,
 )
 
-from . import __version__, registry
+from . import __version__, extras, registry
 from .client import FORTIGATE_READ_ONLY, FortiGateClient, _validate_config
 from .integrations import pve as pve_integration
 from .tools import k8s
@@ -55,9 +61,12 @@ SCHEMAS = {t.name: t.input_schema for t in ALL_TOOLS}
 
 
 def _text(payload: Any, error: bool = False) -> CallToolResult:
-    return CallToolResult(
-        content=[TextContent(type="text", text=json.dumps(payload, indent=2))], is_error=error
-    )
+    content = [TextContent(type="text", text=json.dumps(payload, indent=2))]
+    if error:
+        return CallToolResult(content=content, is_error=True)
+    # structuredContent must be an object: lists are wrapped.
+    structured = payload if isinstance(payload, dict) else {"results": payload}
+    return CallToolResult(content=content, structured_content=structured)
 
 
 async def list_tools(ctx: ServerRequestContext, params: PaginatedRequestParams | None) -> ListToolsResult:
@@ -84,7 +93,34 @@ async def call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) ->
         return _text({"error": str(e), "tool": name}, error=True)
 
 
-app = Server("fortigate-mcp-server", version=__version__, on_list_tools=list_tools, on_call_tool=call_tool)
+async def list_resources(
+    ctx: ServerRequestContext, params: PaginatedRequestParams | None
+) -> ListResourcesResult:
+    return ListResourcesResult(resources=extras.RESOURCES)
+
+
+async def read_resource(ctx: ServerRequestContext, params: ReadResourceRequestParams) -> ReadResourceResult:
+    return ReadResourceResult(contents=[await extras.read_resource(str(params.uri), fortigate)])
+
+
+async def list_prompts(ctx: ServerRequestContext, params: PaginatedRequestParams | None) -> ListPromptsResult:
+    return ListPromptsResult(prompts=[p for p, _ in extras.PROMPTS.values()])
+
+
+async def get_prompt(ctx: ServerRequestContext, params: GetPromptRequestParams) -> GetPromptResult:
+    return extras.get_prompt(params.name, params.arguments)
+
+
+app = Server(
+    "fortigate-mcp-server",
+    version=__version__,
+    on_list_tools=list_tools,
+    on_call_tool=call_tool,
+    on_list_resources=list_resources,
+    on_read_resource=read_resource,
+    on_list_prompts=list_prompts,
+    on_get_prompt=get_prompt,
+)
 
 
 async def main() -> None:
