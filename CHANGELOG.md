@@ -7,6 +7,21 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Daily-operations tools (coverage phase 1), in a new `operations` toolset unless noted:
+  - `policy_lookup`: which policy a flow matches, from FortiOS's own lookup; says when the
+    implicit deny drops it.
+  - `route_lookup`: which route reaches a destination.
+  - `clear_sessions`: close sessions by source, destination, ports, protocol or policy;
+    clearing all needs `confirm=true`.
+  - `reset_policy_stats`: reset one policy's counters, or all.
+  - `list_vdoms`.
+  - `update_static_route` (network), `get_service` and `update_service` (firewall),
+    `update_port_forward` (nat; refuses an `extintf` the VIP's policies don't take traffic
+    from) and `update_dns_record` (dns_dhcp; edits in place instead of delete and re-add).
+- The README tool catalog is built from the server's toolset registry, so a new toolset can't be
+  left out of it.
+
+### Added
 - GET requests are retried (three times, with backoff) on connection errors, 429 and 503, which
   FortiOS returns while busy. Writes are never retried.
 - An opt-in live test suite (`FORTIGATE_LIVE=1 uv run pytest -m live`) runs every read tool

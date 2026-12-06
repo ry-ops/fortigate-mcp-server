@@ -238,6 +238,28 @@ TOOLS = [
         ),
     },
     {
+        "name": "get_service",
+        "description": "One custom service with its protocol, port ranges and category.",
+        "inputSchema": schema({"name": STR("Service name")}, ["name"]),
+    },
+    {
+        "name": "update_service",
+        "description": (
+            "Change a custom service's ports or comment. A port range replaces the old one; pass "
+            "an empty string to remove TCP or UDP ports."
+        ),
+        "inputSchema": schema(
+            {
+                "name": STR("Service name"),
+                "tcp_portrange": STR("TCP ports, e.g. '6443' or '8000-8080 9000'"),
+                "udp_portrange": STR("UDP ports"),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
+            ["name"],
+        ),
+    },
+    {
         "name": "list_service_groups",
         "description": "List service groups and their members.",
         "inputSchema": schema({**LIST_PROPS}),
@@ -460,6 +482,17 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             },
         )
         return write_result(await client.post(SERVICE, data, v))
+
+    elif name == "get_service":
+        return one(await client.get(f"{SERVICE}/{mkey(args['name'])}", v))
+
+    elif name == "update_service":
+        data = body(
+            args, {"tcp_portrange": "tcp-portrange", "udp_portrange": "udp-portrange", "comment": "comment"}
+        )
+        if not data:
+            raise ValueError("Nothing to change: give tcp_portrange, udp_portrange or comment")
+        return write_result(await client.put(f"{SERVICE}/{mkey(args['name'])}", data, v))
 
     elif name == "list_service_groups":
         return results(await client.get(SERVICE_GROUP, list_params(args)))

@@ -14,41 +14,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from fortigate_mcp.tools import (  # noqa: E402
-    appctrl,
-    config,
-    dns_dhcp,
-    firewall,
-    fortiguard,
-    k8s,
-    logs,
-    nat,
-    network,
-    profiles,
-    pve,
-    raw,
-    security,
-    system,
-    traffic,
-)
+from fortigate_mcp.registry import TOOLSETS  # noqa: E402
 
-AREAS = [
-    ("System, license and interfaces", system),
-    ("FortiGuard and firmware", fortiguard),
-    ("Firewall policies, addresses and services", firewall),
-    ("Port forwards (VIPs)", nat),
-    ("Application control", appctrl),
-    ("Security profiles and policy protection", profiles),
-    ("Inspection profiles and certificates", security),
-    ("Live traffic", traffic),
-    ("Logs", logs),
-    ("Routing", network),
-    ("DNS and DHCP", dns_dhcp),
-    ("Kubernetes (optional, `K8S_KUBECONFIG`)", k8s),
-    ("Proxmox VE (optional, `PROXMOX_*`)", pve),
-    ("Any FortiOS setting (schema-driven)", config),
-    ("Raw API", raw),
-]
+# Title of each toolset in the catalog, in catalog order. Every toolset must have one.
+TITLES = {
+    "system": "System, license and interfaces",
+    "fortiguard": "FortiGuard and firmware",
+    "firewall": "Firewall policies, addresses and services",
+    "nat": "Port forwards (VIPs)",
+    "appctrl": "Application control",
+    "profiles": "Security profiles and policy protection",
+    "security": "Inspection profiles and certificates",
+    "traffic": "Live traffic",
+    "logs": "Logs",
+    "network": "Routing",
+    "operations": "Daily operations: lookups, sessions, counters, VDOMs",
+    "dns_dhcp": "DNS and DHCP",
+    "k8s": "Kubernetes (optional, `K8S_KUBECONFIG`)",
+    "pve": "Proxmox VE (optional, `PROXMOX_*`)",
+    "config": "Any FortiOS setting (schema-driven)",
+    "raw": "Raw API",
+}
+missing = set(TOOLSETS) - set(TITLES)
+if missing:
+    raise SystemExit(f"gen_tool_catalog.py: add a title for toolset(s) {', '.join(sorted(missing))}")
+AREAS = [(title, TOOLSETS[key]) for key, title in TITLES.items()]
 START, END = "<!-- TOOLS:START -->", "<!-- TOOLS:END -->"
 
 

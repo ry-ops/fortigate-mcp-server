@@ -67,6 +67,28 @@ TOOLS = [
         ),
     },
     {
+        "name": "update_port_forward",
+        "description": (
+            "Change a port forward (VIP): external or internal IP and ports, protocol, interface "
+            "or comment. Policies that use the VIP keep using it. Changing extintf is refused while "
+            "a policy using the VIP doesn't take traffic from the new interface."
+        ),
+        "inputSchema": schema(
+            {
+                "name": STR("VIP name"),
+                "extintf": STR("Interface the traffic arrives on"),
+                "extip": STR("External IP (0.0.0.0 = the extintf's own address)"),
+                "mappedip": STR("Internal IP or range a-b"),
+                "protocol": ENUM("tcp, udp or sctp", ("tcp", "udp", "sctp")),
+                "extport": STR("External port or range"),
+                "mappedport": STR("Internal port or range"),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
+            ["name"],
+        ),
+    },
+    {
         "name": "delete_port_forward",
         "description": (
             "Delete a VIP. FortiOS refuses while a policy uses it; detach=true first removes it from "
@@ -192,6 +214,39 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
                 )
             out["note"] = note
         return out
+
+    elif name == "update_port_forward":
+        data: dict[str, Any] = {}
+        for arg in ("extintf", "extip", "protocol", "comment"):
+            if args.get(arg) is not None:
+                data[arg] = args[arg]
+        if args.get("mappedip") is not None:
+            data["mappedip"] = [{"range": args["mappedip"]}]
+        for arg in ("extport", "mappedport"):
+            if args.get(arg) is not None:
+                data[arg] = str(args[arg])
+        data.update(args.get("extra") or {})
+        if not data:
+            raise ValueError("Nothing to change")
+        if args.get("extintf"):
+            pols = results(await client.get(POLICY, {**v, "format": "policyid|srcintf|dstaddr"}))
+            blocked = (
+                [
+                    p["policyid"]
+                    for p in pols
+                    if isinstance(pols, list)
+                    if any(d.get("name") == args["name"] for d in p.get("dstaddr") or [])
+                    and not any(i.get("name") in (args["extintf"], "any") for i in p.get("srcintf") or [])
+                ]
+                if isinstance(pols, list)
+                else []
+            )
+            if blocked:
+                raise ValueError(
+                    f"Policies {blocked} use {args['name']!r} but don't take traffic from {args['extintf']}; "
+                    "change their source interface first, or the forward stops working"
+                )
+        return write_result(await client.put(f"{VIP}/{mkey(args['name'])}", data, v))
 
     elif name == "delete_port_forward":
         users = await _policies_using(client, args["name"], v)
