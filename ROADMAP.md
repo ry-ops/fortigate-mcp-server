@@ -32,9 +32,8 @@ Everything in the 2026-12-05 review except the items below has shipped (see **Do
 3. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works.
 4. **PyPI publishing** (part of improvement 14), so `uvx fortigate-mcp-server` works without the
    git URL. Needs a PyPI project and trusted-publisher setup by the owner.
-5. **Remaining coverage gaps** in the table below (zones and VLANs, admins, schedules, IP pools,
-   shapers, DHCP server create, HA failover, automation stitches, SSL VPN sessions, certificate
-   import and CSR).
+5. **Remaining coverage gaps** in the table below (admins, HA failover, automation stitches,
+   SSL VPN sessions, certificate import and CSR).
 
 ---
 
@@ -146,15 +145,15 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 | Area | API | Status | Gaps worth a dedicated tool |
 |---|---|---|---|
 | System status, license, resources | monitor system/status, license/status, resource/usage | Dedicated | — |
-| Interfaces | cmdb system/interface, monitor system/interface | Partial | create/delete VLAN, loopback, aggregate; zones (`system/zone`); interface traffic history |
+| Interfaces | cmdb system/interface, monitor system/interface | Partial (VLANs, zones) | loopback, aggregate; interface traffic history |
 | Admins and API users | cmdb system/admin, api-user, accprofile | Partial (audit, MFA, API users, key rotation, profiles) | create/delete admin |
 | Firewall policies | cmdb firewall/policy, monitor firewall/policy | Partial (lookup, counters) | IPv6 fields (`srcaddr6`/`dstaddr6`, merged into firewall/policy in 7.x); unused-object and shadowed-policy analysis |
-| Addresses and services | firewall/address, addrgrp, service/custom, service/group | Partial (`address6`, services) | `addrgrp6`; schedules (`firewall.schedule/*`) |
+| Addresses and services | firewall/address, addrgrp, service/custom, service/group | Partial (`address6`, services, schedules) | `addrgrp6` |
 | Local-in policies | cmdb firewall/local-in-policy | Dedicated (CRUD with a lockout guard) | — |
 | Sessions | monitor firewall/sessions | Dedicated | — |
-| NAT | firewall/vip, vipgrp, ippool, central-snat-map | Partial (port forwards, update) | static NAT without port forwarding, VIP groups, IP pools (SNAT) |
+| NAT | firewall/vip, vipgrp, ippool, central-snat-map | Partial (port forwards, update, IP pools) | static NAT without port forwarding, VIP groups |
 | Internet Service DB | firewall/internet-service-* | Generic | lookup of an IP or name to its ISDB entry (licensed units) |
-| Traffic shaping | firewall.shaper/*, firewall/shaping-policy | Generic | shapers and shaping policies |
+| Traffic shaping | firewall.shaper/*, firewall/shaping-policy | Dedicated | — |
 | Routing (static) | router/static, monitor router/ipv4 | Dedicated (incl. IPv6, policy routes read, lookup) | policy route create/delete |
 | Dynamic routing | router/bgp, ospf, rip, prefix-list, route-map; monitor router/bgp/*, ospf/* | Partial (neighbour status) | — (config through generic tools) |
 | SD-WAN | system/sdwan; monitor virtual-wan/health-check, members, sla-log | Partial (status) | — |
@@ -162,7 +161,7 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 | SSL VPN | vpn.ssl/settings, monitor vpn/ssl | Generic (audited) | session list and disconnect. Note: 7.6.3 removed SSL VPN tunnel mode on some models; the audit should say whether it applies |
 | Users and authentication | user/local, group, ldap, radius, saml, fsso; monitor user/firewall, banned | Partial (firewall users, deauth, banned IPs) | local users |
 | DNS | system/dns, dns-server, dns-database | Partial (record update) | update a zone; update system DNS |
-| DHCP | system.dhcp/server, monitor system/dhcp | Partial | create/delete a DHCP server, IP ranges, revoke a lease (`monitor system/dhcp/revoke`) |
+| DHCP | system.dhcp/server, monitor system/dhcp | Dedicated | — |
 | App control | application/list, name | Dedicated | create/clone a profile |
 | Other security profiles | ips/sensor, antivirus/profile, webfilter/*, dnsfilter/*, file-filter, dlp, emailfilter, waf | Partial (list, audit, URL and DNS lists) | IPS sensor create/edit (licensed) |
 | Threat feeds | system/external-resource | Dedicated | — |
@@ -215,3 +214,4 @@ All in the next release (after v1.1.3). PRs are stacked; merge in order.
 | #14 | Coverage phase 4: threat feeds, URL and DNS lists, ACME |
 | #15 | Coverage phase 5: revisions, diff, restore, reboot, firmware, Security Rating (no packet capture) |
 | #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
+| next | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
