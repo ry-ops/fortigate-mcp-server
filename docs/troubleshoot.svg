@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330" role="img" aria-labelledby="t d">
+  <title id="t">Tracing a flow through the FortiGate with route_lookup and policy_lookup</title>
+  <desc id="d">Asked whether 192.168.150.11 can reach 1.1.1.1 on port 443, Claude follows the packet: it arrives on port2, route_lookup finds the default route via 10.88.145.1 on port1, and policy_lookup finds that policy 1 (LAN-to-WAN) accepts it. Both lookups are read-only.</desc>
+  <defs>
+    <pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#161b22"/></pattern>
+    <clipPath id="frame"><rect x="1" y="1" width="898" height="328" rx="16"/></clipPath>
+    <style>
+      .sans{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif}
+      .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+      .tok{transform-box:view-box}
+      .k1{animation:k1 13s linear infinite}@keyframes k1{0%,1.54%{opacity:0}3.46%,96.92%{opacity:1}98.85%,100%{opacity:0}}
+      .k2{animation:k2 13s linear infinite}@keyframes k2{0%,9.23%{opacity:0}10.38%,96.92%{opacity:1}98.08%,100%{opacity:0}}
+      .k3{animation:k3 13s linear infinite}@keyframes k3{0%,16.92%{opacity:0}18.08%,96.92%{opacity:1}98.08%,100%{opacity:0}}
+      .k4{animation:k4 13s linear infinite}@keyframes k4{0%,24.62%{opacity:0}25.77%,96.92%{opacity:1}98.08%,100%{opacity:0}}
+      .k5{animation:k5 13s linear infinite}@keyframes k5{0%,32.31%{opacity:0}33.46%,96.92%{opacity:1}98.08%,100%{opacity:0}}
+      .k6{animation:k6 13s linear infinite}@keyframes k6{0%,40%{opacity:0}41.15%,96.92%{opacity:1}98.08%,100%{opacity:0}}
+      .k7{animation:k7 13s linear infinite}@keyframes k7{0%,47.69%{opacity:0}48.85%,96.92%{opacity:1}98.08%,100%{opacity:0}}
+      .k8{animation:k8 13s linear infinite}@keyframes k8{0%,26.15%{opacity:0}28.08%,96.92%{opacity:1}98.85%,100%{opacity:0}}
+      .k9{animation:k9 13s linear infinite}@keyframes k9{0%,33.85%{opacity:0}35.77%,96.92%{opacity:1}98.85%,100%{opacity:0}}
+      .k10{animation:k10 13s linear infinite}@keyframes k10{0%,6.54%{transform:translate(90px,120px);opacity:0}6.92%{transform:translate(90px,120px);opacity:1}9.23%{transform:translate(90px,120px);opacity:1}13.46%{transform:translate(240px,120px);opacity:1}16.92%{transform:translate(240px,120px);opacity:1}21.15%{transform:translate(390px,120px);opacity:1}24.62%{transform:translate(390px,120px);opacity:1}28.85%{transform:translate(540px,120px);opacity:1}32.31%{transform:translate(540px,120px);opacity:1}36.54%{transform:translate(690px,120px);opacity:1}40%{transform:translate(690px,120px);opacity:1}44.23%{transform:translate(830px,120px);opacity:1}47.69%{transform:translate(830px,120px);opacity:1}50%{transform:translate(830px,120px);opacity:0}100%{transform:translate(830px,120px);opacity:0}}
+      .k11{animation:k11 13s linear infinite}@keyframes k11{0%,23.85%{opacity:0}25.77%,96.92%{opacity:1}98.85%,100%{opacity:0}}
+      .k12{animation:k12 13s linear infinite}@keyframes k12{0%,31.54%{opacity:0}33.46%,96.92%{opacity:1}98.85%,100%{opacity:0}}
+      .k13{animation:k13 13s linear infinite}@keyframes k13{0%,52.31%{opacity:0}54.23%,96.92%{opacity:1}98.85%,100%{opacity:0}}
+      @media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{display:none}}
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect x="1" y="1" width="898" height="328" rx="16" fill="#0d1117"/>
+    <rect x="1" y="1" width="898" height="328" fill="url(#g)"/>
+    <rect x="1" y="1" width="898" height="34" fill="#161b22"/>
+    <path d="M1 35H899" stroke="#30363d"/>
+    <circle cx="22" cy="18" r="5.5" fill="#ff5f57"/><circle cx="40" cy="18" r="5.5" fill="#febc2e"/><circle cx="58" cy="18" r="5.5" fill="#28c840"/>
+    <text x="450.0" y="22" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">troubleshoot_flow  ·  fgt-lab</text>
+    <g class="k1"><text x="30" y="68" class="mono" font-size="15" fill="#2dd4bf">›</text><text x="48" y="68" class="sans" font-size="15" fill="#e6edf3">Can 192.168.150.11 reach 1.1.1.1 on 443? Which rule decides?</text></g>
+    <path d="M90 160H830" stroke="#21262d" stroke-width="4" stroke-linecap="round"/>
+    <rect x="32.0" y="130" width="116" height="60" rx="10" fill="#161b22" stroke="#30363d"/><text x="90" y="156" text-anchor="middle" class="mono" font-size="12.5" fill="#58a6ff">192.168.150.11</text><text x="90" y="176" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">LAN host</text>
+    <rect class="k2" x="32.0" y="130" width="116" height="60" rx="10" fill="#2dd4bf" fill-opacity=".07" stroke="#2dd4bf" stroke-width="1.5"/>
+    <rect x="178.0" y="130" width="124" height="60" rx="10" fill="#161b22" stroke="#30363d"/><text x="240" y="156" text-anchor="middle" class="mono" font-size="12.5" fill="#e6edf3">port2</text><text x="240" y="176" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">ingress · LAN</text>
+    <rect class="k3" x="178.0" y="130" width="124" height="60" rx="10" fill="#2dd4bf" fill-opacity=".07" stroke="#2dd4bf" stroke-width="1.5"/>
+    <rect x="328.0" y="130" width="124" height="60" rx="10" fill="#161b22" stroke="#30363d"/><text x="390" y="156" text-anchor="middle" class="mono" font-size="12.5" fill="#2dd4bf">route_lookup</text>
+    <rect class="k4" x="328.0" y="130" width="124" height="60" rx="10" fill="#2dd4bf" fill-opacity=".07" stroke="#2dd4bf" stroke-width="1.5"/>
+    <rect x="478.0" y="130" width="124" height="60" rx="10" fill="#161b22" stroke="#30363d"/><text x="540" y="156" text-anchor="middle" class="mono" font-size="12.5" fill="#2dd4bf">policy_lookup</text>
+    <rect class="k5" x="478.0" y="130" width="124" height="60" rx="10" fill="#2dd4bf" fill-opacity=".07" stroke="#2dd4bf" stroke-width="1.5"/>
+    <rect x="628.0" y="130" width="124" height="60" rx="10" fill="#161b22" stroke="#30363d"/><text x="690" y="156" text-anchor="middle" class="mono" font-size="12.5" fill="#e6edf3">port1</text><text x="690" y="176" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">egress · WAN</text>
+    <rect class="k6" x="628.0" y="130" width="124" height="60" rx="10" fill="#2dd4bf" fill-opacity=".07" stroke="#2dd4bf" stroke-width="1.5"/>
+    <rect x="772.0" y="130" width="116" height="60" rx="10" fill="#161b22" stroke="#30363d"/><text x="830" y="156" text-anchor="middle" class="mono" font-size="12.5" fill="#58a6ff">1.1.1.1:443</text><text x="830" y="176" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">internet</text>
+    <rect class="k7" x="772.0" y="130" width="116" height="60" rx="10" fill="#2dd4bf" fill-opacity=".07" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text class="k8 sans" x="390" y="176" text-anchor="middle" font-size="11.5" fill="#3fb950">default route · port1</text>
+    <text class="k9 sans" x="540" y="176" text-anchor="middle" font-size="11.5" fill="#3fb950">policy 1 · accept</text>
+    <g class="tok k10"><circle r="7" fill="#2dd4bf"/><circle r="12" fill="#2dd4bf" fill-opacity=".25"/></g>
+    <text class="k11 mono" x="30" y="232" font-size="12.5" fill="#8b949e">route_lookup(destination="1.1.1.1")  →  <tspan fill="#e6edf3">static 0.0.0.0/0 via 10.88.145.1 on port1</tspan></text>
+    <text class="k12 mono" x="30" y="256" font-size="12.5" fill="#8b949e">policy_lookup(srcintf="port2", sourceip="192.168.150.11", dest="1.1.1.1", destport=443)  →  <tspan fill="#e6edf3">policy 1, accept</tspan></text>
+    <g class="k13"><text x="30" y="296" class="sans" font-size="15" fill="#3fb950">✓</text><text x="50" y="296" class="sans" font-size="15" fill="#e6edf3">Yes. Policy 1 (LAN-to-WAN) accepts it and it leaves port1 via 10.88.145.1. Two read-only lookups; nothing changed.</text></g>
+    <rect x="1" y="1" width="898" height="328" rx="16" fill="none" stroke="#30363d"/>
+  </g>
+</svg>

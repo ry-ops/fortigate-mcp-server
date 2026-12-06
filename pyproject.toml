@@ -1,16 +1,18 @@
 [project]
 name = "fortigate-mcp-server"
 version = "2.0.0"
-description = "MCP server for managing Fortinet FortiGate firewalls (FortiOS REST API) with AI"
+description = "MCP server for Fortinet FortiGate firewalls: 180 AI tools for the FortiOS REST API, security audits included"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 authors = [
     {name = "ry-ops"},
 ]
-keywords = ["mcp", "fortigate", "fortios", "fortinet", "firewall", "model-context-protocol", "claude", "security-audit", "kubernetes", "proxmox"]
+keywords = ["mcp", "mcp-server", "model-context-protocol", "fortigate", "fortios", "fortinet", "firewall", "fortigate-api", "network-security", "network-automation", "security-audit", "claude", "ai-agents", "llm", "kubernetes", "proxmox"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
     "Intended Audience :: System Administrators",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -19,7 +21,10 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
     "Topic :: System :: Networking :: Firewalls",
+    "Topic :: System :: Systems Administration",
 ]
 dependencies = [
     # 2.x registers handlers in the Server constructor; the 1.x decorators are gone.
@@ -34,6 +39,8 @@ dependencies = [
 Homepage = "https://github.com/ry-ops/fortigate-mcp-server"
 Repository = "https://github.com/ry-ops/fortigate-mcp-server"
 Issues = "https://github.com/ry-ops/fortigate-mcp-server/issues"
+Changelog = "https://github.com/ry-ops/fortigate-mcp-server/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/ry-ops/fortigate-mcp-server#readme"
 
 [project.scripts]
 fortigate-mcp-server = "fortigate_mcp.server:run"

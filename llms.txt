@@ -1,0 +1,27 @@
+# fortigate-mcp-server
+
+> An open-source Model Context Protocol (MCP) server for Fortinet FortiGate firewalls. It gives Claude and other MCP clients 180 tools for the FortiOS 7.6 REST API: firewall policies, addresses and services, NAT and port forwards (VIPs), IPsec and SD-WAN, routing, VLANs and zones, DNS and DHCP, application control and security profiles, certificates, administrators, logs, live traffic, firmware, configuration backups and revisions, and a one-call security hardening audit. Python 3.10+, MIT license, stdio or Streamable HTTP transport.
+
+Key facts:
+
+- Install: `uvx --from git+https://github.com/ry-ops/fortigate-mcp-server fortigate-mcp-server`, configured with FORTIGATE_HOST and FORTIGATE_API_TOKEN (a FortiGate REST API admin token).
+- Safety: FORTIGATE_READ_ONLY=true refuses every write before it leaves the machine; arguments are schema-checked; set_config and the sync tools dry-run first; reboots, restores and license activation need confirm=true.
+- Works on the free FortiGate-VM permanent evaluation license (3 policies, 3 interfaces, 3 routes, no FortiGuard) and on licensed FortiGate-VMs and appliances.
+- Several FortiGates from one server via FORTIGATE_DEVICES; every tool takes a device argument; read-only can be set per device.
+- Any FortiOS setting without a dedicated tool is reachable through search_api, describe_config, get_config, set_config and fortigate_api, driven by the FortiGate's own schema.
+- Optional integrations: Kubernetes/k3s (Ingress hostnames to FortiGate DNS, node IPs to address objects) and Proxmox VE (IPs and MACs labelled with VM names).
+- Tested against FortiOS 7.6.7 on a FortiGate-VM; CI on Python 3.10 to 3.14. Not affiliated with Fortinet.
+
+## Docs
+
+- [README](https://github.com/ry-ops/fortigate-mcp-server/blob/main/README.md): quick start, configuration, safety model, FAQ, FortiOS 7.6 field notes
+- [Tool catalog](https://github.com/ry-ops/fortigate-mcp-server/blob/main/README.md#tools): every tool with a one-line description, grouped by toolset
+- [Checking a FortiGate against a security advisory](https://github.com/ry-ops/fortigate-mcp-server/blob/main/docs/threat-hunting.md)
+- [Architecture decisions](https://github.com/ry-ops/fortigate-mcp-server/tree/main/docs/adr)
+- [Changelog](https://github.com/ry-ops/fortigate-mcp-server/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/ry-ops/fortigate-mcp-server/blob/main/SECURITY.md)
+
+## Optional
+
+- [Roadmap](https://github.com/ry-ops/fortigate-mcp-server/blob/main/ROADMAP.md)
+- [proxmox-mcp-server](https://github.com/ry-ops/proxmox-mcp-server): deploys the FortiGate-VM this server manages

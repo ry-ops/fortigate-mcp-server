@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-labelledby="t d">
+  <title id="t">audit_hardening: a FortiGate security review in one call</title>
+  <desc id="d">audit_hardening scans admin access, logging, crypto and TLS, SSL VPN, password policy, services, policy protection, FortiGuard and HA on a FortiGate-VM running FortiOS 7.6.7. It finds 0 critical, 4 warning and 9 informational issues and returns a fix plan in order: enable implicit-deny and local-in deny logging, add a remote log target, disable telnet, enable strong crypto, attach IPS to policy 1, and last, because they risk locking you out, restrict admin access on the WAN port with a local-in policy.</desc>
+  <defs>
+    <pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#161b22"/></pattern>
+    <clipPath id="frame"><rect x="1" y="1" width="898" height="418" rx="16"/></clipPath>
+    <style>
+      .sans{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif}
+      .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+      .tok{transform-box:view-box}
+      .k1{animation:k1 14s linear infinite}@keyframes k1{0%,1.79%{transform:translate(0px,0px);opacity:0}2.14%{transform:translate(0px,0px);opacity:1}29.14%{transform:translate(0px,264px);opacity:1}30.57%{transform:translate(0px,264px);opacity:0}100%{transform:translate(0px,264px);opacity:0}}
+      .k2{animation:k2 14s linear infinite}@keyframes k2{0%,3.93%{opacity:0}5.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k3{animation:k3 14s linear infinite}@keyframes k3{0%,6.93%{opacity:0}8.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k4{animation:k4 14s linear infinite}@keyframes k4{0%,9.93%{opacity:0}11.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k5{animation:k5 14s linear infinite}@keyframes k5{0%,12.93%{opacity:0}14.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k6{animation:k6 14s linear infinite}@keyframes k6{0%,15.93%{opacity:0}17.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k7{animation:k7 14s linear infinite}@keyframes k7{0%,18.93%{opacity:0}20.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k8{animation:k8 14s linear infinite}@keyframes k8{0%,21.93%{opacity:0}23.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k9{animation:k9 14s linear infinite}@keyframes k9{0%,24.93%{opacity:0}26.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k10{animation:k10 14s linear infinite}@keyframes k10{0%,27.93%{opacity:0}29.71%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k11{animation:k11 14s linear infinite}@keyframes k11{0%,31.29%{opacity:0}33.07%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k12{animation:k12 14s linear infinite}@keyframes k12{0%,34.86%{opacity:0}36.64%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k13{animation:k13 14s linear infinite}@keyframes k13{0%,37.71%{opacity:0}39.5%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k14{animation:k14 14s linear infinite}@keyframes k14{0%,40.43%{opacity:0}42.21%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k15{animation:k15 14s linear infinite}@keyframes k15{0%,43.14%{opacity:0}44.93%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k16{animation:k16 14s linear infinite}@keyframes k16{0%,45.86%{opacity:0}47.64%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k17{animation:k17 14s linear infinite}@keyframes k17{0%,48.57%{opacity:0}50.36%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k18{animation:k18 14s linear infinite}@keyframes k18{0%,51.29%{opacity:0}53.07%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k19{animation:k19 14s linear infinite}@keyframes k19{0%,54%{opacity:0}55.79%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k20{animation:k20 14s linear infinite}@keyframes k20{0%,56.71%{opacity:0}58.5%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .k21{animation:k21 14s linear infinite}@keyframes k21{0%,61.57%{opacity:0}63.36%,97.14%{opacity:1}98.93%,100%{opacity:0}}
+      .pill{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{0%,100%{opacity:.65}50%{opacity:1}}
+      @media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{display:none}}
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect x="1" y="1" width="898" height="418" rx="16" fill="#0d1117"/>
+    <rect x="1" y="1" width="898" height="418" fill="url(#g)"/>
+    <rect x="1" y="1" width="898" height="34" fill="#161b22"/>
+    <path d="M1 35H899" stroke="#30363d"/>
+    <circle cx="22" cy="18" r="5.5" fill="#ff5f57"/><circle cx="40" cy="18" r="5.5" fill="#febc2e"/><circle cx="58" cy="18" r="5.5" fill="#28c840"/>
+    <text x="450.0" y="22" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">audit_hardening()  ·  fgt-lab  ·  FortiOS 7.6.7</text>
+    <text x="28" y="66" class="sans" font-size="13" font-weight="600" fill="#8b949e">CHECKS</text>
+    <rect class="tok k1" x="20" y="75" width="312" height="26" rx="6" fill="#2dd4bf" fill-opacity=".09" stroke="#2dd4bf" stroke-opacity=".5"/>
+    <circle cx="38" cy="88" r="5" fill="#21262d"/><circle class="k2" cx="38" cy="88" r="5" fill="#d29922"/><text x="54" y="92" class="sans" font-size="14" fill="#e6edf3">Admin access</text><text class="k2 mono" x="318" y="92" text-anchor="end" font-size="12" fill="#d29922">1 warn · 2 info</text>
+    <circle cx="38" cy="121" r="5" fill="#21262d"/><circle class="k3" cx="38" cy="121" r="5" fill="#d29922"/><text x="54" y="125" class="sans" font-size="14" fill="#e6edf3">Logging</text><text class="k3 mono" x="318" y="125" text-anchor="end" font-size="12" fill="#d29922">3 warn</text>
+    <circle cx="38" cy="154" r="5" fill="#21262d"/><circle class="k4" cx="38" cy="154" r="5" fill="#58a6ff"/><text x="54" y="158" class="sans" font-size="14" fill="#e6edf3">Crypto and TLS</text><text class="k4 mono" x="318" y="158" text-anchor="end" font-size="12" fill="#58a6ff">2 info</text>
+    <circle cx="38" cy="187" r="5" fill="#21262d"/><circle class="k5" cx="38" cy="187" r="5" fill="#58a6ff"/><text x="54" y="191" class="sans" font-size="14" fill="#e6edf3">SSL VPN</text><text class="k5 mono" x="318" y="191" text-anchor="end" font-size="12" fill="#58a6ff">1 info</text>
+    <circle cx="38" cy="220" r="5" fill="#21262d"/><circle class="k6" cx="38" cy="220" r="5" fill="#58a6ff"/><text x="54" y="224" class="sans" font-size="14" fill="#e6edf3">Password policy</text><text class="k6 mono" x="318" y="224" text-anchor="end" font-size="12" fill="#58a6ff">1 info</text>
+    <circle cx="38" cy="253" r="5" fill="#21262d"/><circle class="k7" cx="38" cy="253" r="5" fill="#58a6ff"/><text x="54" y="257" class="sans" font-size="14" fill="#e6edf3">Services (NTP)</text><text class="k7 mono" x="318" y="257" text-anchor="end" font-size="12" fill="#58a6ff">2 info</text>
+    <circle cx="38" cy="286" r="5" fill="#21262d"/><circle class="k8" cx="38" cy="286" r="5" fill="#58a6ff"/><text x="54" y="290" class="sans" font-size="14" fill="#e6edf3">Policy protection</text><text class="k8 mono" x="318" y="290" text-anchor="end" font-size="12" fill="#58a6ff">1 info</text>
+    <circle cx="38" cy="319" r="5" fill="#21262d"/><circle class="k9" cx="38" cy="319" r="5" fill="#6e7681"/><text x="54" y="323" class="sans" font-size="14" fill="#e6edf3">FortiGuard</text><text class="k9 mono" x="318" y="323" text-anchor="end" font-size="12" fill="#6e7681">n/a on eval</text>
+    <circle cx="38" cy="352" r="5" fill="#21262d"/><circle class="k10" cx="38" cy="352" r="5" fill="#3fb950"/><text x="54" y="356" class="sans" font-size="14" fill="#e6edf3">HA</text><text class="k10 mono" x="318" y="356" text-anchor="end" font-size="12" fill="#3fb950">pass</text>
+    <path d="M352 52V364" stroke="#21262d"/>
+    <g class="k11">
+      <rect x="376" y="50" width="160" height="58" rx="10" fill="#161b22" stroke="#30363d"/><rect x="376" y="50" width="4" height="58" rx="2" fill="#3fb950"/><text x="394" y="74" class="sans" font-size="11" font-weight="600" fill="#8b949e">CRITICAL</text><text x="394" y="100" class="sans" font-size="24" font-weight="700" fill="#3fb950">0</text>
+      <rect x="548" y="50" width="160" height="58" rx="10" fill="#161b22" stroke="#30363d"/><rect x="548" y="50" width="4" height="58" rx="2" fill="#d29922"/><text x="566" y="74" class="sans" font-size="11" font-weight="600" fill="#8b949e">WARN</text><text x="566" y="100" class="sans" font-size="24" font-weight="700" fill="#d29922">4</text>
+      <rect x="720" y="50" width="160" height="58" rx="10" fill="#161b22" stroke="#30363d"/><rect x="720" y="50" width="4" height="58" rx="2" fill="#58a6ff"/><text x="738" y="74" class="sans" font-size="11" font-weight="600" fill="#8b949e">INFO</text><text x="738" y="100" class="sans" font-size="24" font-weight="700" fill="#58a6ff">9</text>
+    </g>
+    <text class="k12 sans" x="376" y="138" font-size="13" font-weight="600" fill="#8b949e">FIX PLAN, IN ORDER</text>
+    <g class="k13"><rect x="376" y="149" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="164" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">1</text><text x="408" y="164" class="mono" font-size="13" fill="#d29922">implicit_deny_log</text><text x="572" y="164" class="sans" font-size="13" fill="#8b949e">log setting</text></g>
+    <g class="k14"><rect x="376" y="176" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="191" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">1</text><text x="408" y="191" class="mono" font-size="13" fill="#d29922">local_in_deny_log</text><text x="572" y="191" class="sans" font-size="13" fill="#8b949e">log setting</text></g>
+    <g class="k15"><rect x="376" y="203" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="218" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">1</text><text x="408" y="218" class="mono" font-size="13" fill="#d29922">remote_logging</text><text x="572" y="218" class="sans" font-size="13" fill="#8b949e">log targets</text></g>
+    <g class="k16"><rect x="376" y="230" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="245" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">1</text><text x="408" y="245" class="mono" font-size="13" fill="#e6edf3">admin_telnet</text><text x="572" y="245" class="sans" font-size="13" fill="#8b949e">system global</text></g>
+    <g class="k17"><rect x="376" y="257" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="272" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">2</text><text x="408" y="272" class="mono" font-size="13" fill="#e6edf3">strong_crypto</text><text x="572" y="272" class="sans" font-size="13" fill="#8b949e">system global</text></g>
+    <g class="k18"><rect x="376" y="284" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="299" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">2</text><text x="408" y="299" class="mono" font-size="13" fill="#e6edf3">no_ips</text><text x="572" y="299" class="sans" font-size="13" fill="#8b949e">policy 1 LAN-to-WAN</text></g>
+    <g class="k19"><rect x="376" y="311" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="326" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">4</text><text x="408" y="326" class="mono" font-size="13" fill="#f85149">local_in_admin</text><text x="572" y="326" class="sans" font-size="13" fill="#8b949e">port1</text><g class="pill"><rect x="770" y="311" width="104" height="20" rx="10" fill="#f85149" fill-opacity=".12" stroke="#f85149"/><text x="822" y="325" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#f85149">lockout risk</text></g></g>
+    <g class="k20"><rect x="376" y="338" width="20" height="20" rx="5" fill="#161b22" stroke="#30363d"/><text x="386" y="353" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">4</text><text x="408" y="353" class="mono" font-size="13" fill="#f85149">wan_admin_access</text><text x="572" y="353" class="sans" font-size="13" fill="#8b949e">port1</text><g class="pill"><rect x="770" y="338" width="104" height="20" rx="10" fill="#f85149" fill-opacity=".12" stroke="#f85149"/><text x="822" y="352" text-anchor="middle" class="sans" font-size="11" font-weight="600" fill="#f85149">lockout risk</text></g></g>
+    <text class="k21 sans" x="450.0" y="396" text-anchor="middle" font-size="14" fill="#e6edf3">One read-only call. Findings come back in the order to fix them, and the fixes that could lock you out are flagged.</text>
+    <rect x="1" y="1" width="898" height="418" rx="16" fill="none" stroke="#30363d"/>
+  </g>
+</svg>

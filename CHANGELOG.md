@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+- README facelift: a "See it work" section with new animated graphics built from a real run (the
+  hardening audit, a route and policy trace, the guard rails, several FortiGates, the toolsets), an
+  at-a-glance table, setup for Cursor, VS Code and Windsurf, and an FAQ. `scripts/build_readme_svgs.py`
+  generates the graphics, and CI checks that they match the code. Added `llms.txt`, `CITATION.cff`,
+  a social preview card (`docs/social-preview.png`) and fuller package metadata. The architecture
+  graphic's per-toolset counts were stale and are fixed.
+
 ## [2.0.0] - 2026-12-06
 
 The largest release so far: 92 tools in 1.1.3, 180 now, in 23 toolsets, plus MCP resources and

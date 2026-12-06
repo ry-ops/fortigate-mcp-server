@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330" role="img" aria-labelledby="t d">
+  <title id="t">The guard rails between Claude and the FortiGate</title>
+  <desc id="d">Every tool call passes four checks before it reaches the FortiGate. A read passes them all. A call with a missing argument stops at the schema check; a delete stops at the read-only switch; a port forward that FortiOS would reject stops at the pre-write checks; and set_config stops at the dry run, which shows the change without applying it.</desc>
+  <defs>
+    <pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#161b22"/></pattern>
+    <clipPath id="frame"><rect x="1" y="1" width="898" height="328" rx="16"/></clipPath>
+    <style>
+      .sans{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif}
+      .mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+      .tok{transform-box:view-box}
+      .k1{animation:k1 19.0s linear infinite}@keyframes k1{0%,0.53%{opacity:0}1.58%,18.16%{opacity:1}19.21%,100%{opacity:0}}
+      .k2{animation:k2 19.0s linear infinite}@keyframes k2{0%,4.11%{opacity:0}4.63%,6.21%{opacity:1}6.74%,100%{opacity:0}}
+      .k3{animation:k3 19.0s linear infinite}@keyframes k3{0%,6.11%{opacity:0}6.63%,8.21%{opacity:1}8.74%,100%{opacity:0}}
+      .k4{animation:k4 19.0s linear infinite}@keyframes k4{0%,8.11%{opacity:0}8.63%,10.21%{opacity:1}10.74%,100%{opacity:0}}
+      .k5{animation:k5 19.0s linear infinite}@keyframes k5{0%,10.11%{opacity:0}10.63%,12.21%{opacity:1}12.74%,100%{opacity:0}}
+      .k6{animation:k6 19.0s linear infinite}@keyframes k6{0%,12.74%{opacity:0}13.26%,21.16%{opacity:1}21.68%,100%{opacity:0}}
+      .k7{animation:k7 19.0s linear infinite}@keyframes k7{0%,2.11%{transform:translate(100px,170px);opacity:0}2.37%{transform:translate(100px,170px);opacity:1}4.37%{transform:translate(250px,170px);opacity:1}6.37%{transform:translate(410px,170px);opacity:1}8.37%{transform:translate(570px,170px);opacity:1}10.37%{transform:translate(730px,170px);opacity:1}12.74%{transform:translate(806px,170px);opacity:1}15.37%{transform:translate(806px,170px);opacity:0}100%{transform:translate(806px,170px);opacity:0}}
+      .k8{animation:k8 19.0s linear infinite}@keyframes k8{0%,13.26%{opacity:0}14.32%,18.16%{opacity:1}19.21%,100%{opacity:0}}
+      .k9{animation:k9 19.0s linear infinite}@keyframes k9{0%,20.53%{opacity:0}21.58%,38.16%{opacity:1}39.21%,100%{opacity:0}}
+      .k10{animation:k10 19.0s linear infinite}@keyframes k10{0%,24.11%{opacity:0}24.63%,34.37%{opacity:1}34.89%,100%{opacity:0}}
+      .k11{animation:k11 19.0s linear infinite}@keyframes k11{0%,24.37%{opacity:0}24.89%,38.16%{opacity:1}38.68%,100%{opacity:0}}
+      .k12{animation:k12 19.0s linear infinite}@keyframes k12{0%,22.11%{transform:translate(100px,170px);opacity:0}22.37%{transform:translate(100px,170px);opacity:1}24.37%{transform:translate(234px,170px);opacity:1}27%{transform:translate(234px,170px);opacity:0}100%{transform:translate(234px,170px);opacity:0}}
+      .k13{animation:k13 19.0s linear infinite}@keyframes k13{0%,24.89%{opacity:0}25.95%,38.16%{opacity:1}39.21%,100%{opacity:0}}
+      .k14{animation:k14 19.0s linear infinite}@keyframes k14{0%,40.53%{opacity:0}41.58%,58.16%{opacity:1}59.21%,100%{opacity:0}}
+      .k15{animation:k15 19.0s linear infinite}@keyframes k15{0%,44.11%{opacity:0}44.63%,46.21%{opacity:1}46.74%,100%{opacity:0}}
+      .k16{animation:k16 19.0s linear infinite}@keyframes k16{0%,46.11%{opacity:0}46.63%,56.37%{opacity:1}56.89%,100%{opacity:0}}
+      .k17{animation:k17 19.0s linear infinite}@keyframes k17{0%,46.37%{opacity:0}46.89%,58.16%{opacity:1}58.68%,100%{opacity:0}}
+      .k18{animation:k18 19.0s linear infinite}@keyframes k18{0%,42.11%{transform:translate(100px,170px);opacity:0}42.37%{transform:translate(100px,170px);opacity:1}44.37%{transform:translate(250px,170px);opacity:1}46.37%{transform:translate(394px,170px);opacity:1}49%{transform:translate(394px,170px);opacity:0}100%{transform:translate(394px,170px);opacity:0}}
+      .k19{animation:k19 19.0s linear infinite}@keyframes k19{0%,46.89%{opacity:0}47.95%,58.16%{opacity:1}59.21%,100%{opacity:0}}
+      .k20{animation:k20 19.0s linear infinite}@keyframes k20{0%,60.53%{opacity:0}61.58%,78.16%{opacity:1}79.21%,100%{opacity:0}}
+      .k21{animation:k21 19.0s linear infinite}@keyframes k21{0%,64.11%{opacity:0}64.63%,66.21%{opacity:1}66.74%,100%{opacity:0}}
+      .k22{animation:k22 19.0s linear infinite}@keyframes k22{0%,66.11%{opacity:0}66.63%,68.21%{opacity:1}68.74%,100%{opacity:0}}
+      .k23{animation:k23 19.0s linear infinite}@keyframes k23{0%,68.11%{opacity:0}68.63%,78.37%{opacity:1}78.89%,100%{opacity:0}}
+      .k24{animation:k24 19.0s linear infinite}@keyframes k24{0%,68.37%{opacity:0}68.89%,78.16%{opacity:1}78.68%,100%{opacity:0}}
+      .k25{animation:k25 19.0s linear infinite}@keyframes k25{0%,62.11%{transform:translate(100px,170px);opacity:0}62.37%{transform:translate(100px,170px);opacity:1}64.37%{transform:translate(250px,170px);opacity:1}66.37%{transform:translate(410px,170px);opacity:1}68.37%{transform:translate(554px,170px);opacity:1}71%{transform:translate(554px,170px);opacity:0}100%{transform:translate(554px,170px);opacity:0}}
+      .k26{animation:k26 19.0s linear infinite}@keyframes k26{0%,68.89%{opacity:0}69.95%,78.16%{opacity:1}79.21%,100%{opacity:0}}
+      .k27{animation:k27 19.0s linear infinite}@keyframes k27{0%,80.53%{opacity:0}81.58%,98.16%{opacity:1}99.21%,100%{opacity:0}}
+      .k28{animation:k28 19.0s linear infinite}@keyframes k28{0%,84.11%{opacity:0}84.63%,86.21%{opacity:1}86.74%,100%{opacity:0}}
+      .k29{animation:k29 19.0s linear infinite}@keyframes k29{0%,86.11%{opacity:0}86.63%,88.21%{opacity:1}88.74%,100%{opacity:0}}
+      .k30{animation:k30 19.0s linear infinite}@keyframes k30{0%,88.11%{opacity:0}88.63%,90.21%{opacity:1}90.74%,100%{opacity:0}}
+      .k31{animation:k31 19.0s linear infinite}@keyframes k31{0%,90.11%{opacity:0}90.63%,100%{opacity:1}100%,100%{opacity:0}}
+      .k32{animation:k32 19.0s linear infinite}@keyframes k32{0%,90.37%{opacity:0}90.89%,98.16%{opacity:1}98.68%,100%{opacity:0}}
+      .k33{animation:k33 19.0s linear infinite}@keyframes k33{0%,82.11%{transform:translate(100px,170px);opacity:0}82.37%{transform:translate(100px,170px);opacity:1}84.37%{transform:translate(250px,170px);opacity:1}86.37%{transform:translate(410px,170px);opacity:1}88.37%{transform:translate(570px,170px);opacity:1}90.37%{transform:translate(714px,170px);opacity:1}93%{transform:translate(714px,170px);opacity:0}100%{transform:translate(714px,170px);opacity:0}}
+      .k34{animation:k34 19.0s linear infinite}@keyframes k34{0%,90.89%{opacity:0}91.95%,98.16%{opacity:1}99.21%,100%{opacity:0}}
+      @media (prefers-reduced-motion:reduce){*{animation:none!important}.tok{display:none}}
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect x="1" y="1" width="898" height="328" rx="16" fill="#0d1117"/>
+    <rect x="1" y="1" width="898" height="328" fill="url(#g)"/>
+    <rect x="1" y="1" width="898" height="34" fill="#161b22"/>
+    <path d="M1 35H899" stroke="#30363d"/>
+    <circle cx="22" cy="18" r="5.5" fill="#ff5f57"/><circle cx="40" cy="18" r="5.5" fill="#febc2e"/><circle cx="58" cy="18" r="5.5" fill="#28c840"/>
+    <text x="450.0" y="22" text-anchor="middle" class="mono" font-size="12" fill="#8b949e">every tool call, before it reaches the FortiGate</text>
+    <path d="M70 170H810" stroke="#21262d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="70" cy="170" r="22" fill="#161b22" stroke="#30363d"/><text x="70" y="174" text-anchor="middle" class="sans" font-size="11" fill="#e6edf3">call</text><text x="70" y="214" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">Claude</text>
+    <rect x="810" y="136" width="80" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5"/><rect x="810" y="136" width="80" height="18" rx="9" fill="#21262d"/><circle cx="828" cy="178" r="4" fill="#3fb950"/><circle cx="842" cy="178" r="4" fill="#3fb950"/><circle cx="856" cy="178" r="4" fill="#d29922"/><circle cx="870" cy="178" r="4" fill="#58a6ff"/><text x="850" y="224" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">FortiGate</text>
+    <rect x="243" y="124" width="14" height="92" rx="7" fill="#161b22" stroke="#30363d"/><text x="250" y="112" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#e6edf3">Schema</text><text x="250" y="236" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">stops bad arguments</text>
+    <rect x="403" y="124" width="14" height="92" rx="7" fill="#161b22" stroke="#30363d"/><text x="410" y="112" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#e6edf3">Read-only</text><text x="410" y="236" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">stops writes, when on</text>
+    <rect x="563" y="124" width="14" height="92" rx="7" fill="#161b22" stroke="#30363d"/><text x="570" y="112" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#e6edf3">Checks</text><text x="570" y="236" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">stops known FortiOS traps</text>
+    <rect x="723" y="124" width="14" height="92" rx="7" fill="#161b22" stroke="#30363d"/><text x="730" y="112" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#e6edf3">Dry run</text><text x="730" y="236" text-anchor="middle" class="sans" font-size="11.5" fill="#8b949e">stops unreviewed changes</text>
+    <text class="k1 mono" x="30" y="76" font-size="14" fill="#e6edf3"><tspan fill="#2dd4bf">› </tspan>get_firewall_policy(policyid=1)</text>
+    <rect class="k2" x="243" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k3" x="403" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k4" x="563" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k5" x="723" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k6" x="810" y="136" width="80" height="68" rx="10" fill="#3fb950" fill-opacity=".15" stroke="#3fb950" stroke-width="1.5"/>
+    <circle class="tok k7" r="8" fill="#3fb950"/>
+    <g class="k8"><text x="30" y="300" class="sans" font-size="15" font-weight="700" fill="#3fb950">✓</text><text x="52" y="300" class="sans" font-size="14.5" fill="#e6edf3">200 OK · policy 1 LAN-to-WAN, accept</text></g>
+    <text class="k9 mono" x="30" y="76" font-size="14" fill="#e6edf3"><tspan fill="#2dd4bf">› </tspan>get_address()</text>
+    <rect class="k10" x="243" y="124" width="14" height="92" rx="7" fill="#f85149" fill-opacity=".35" stroke="#f85149"/>
+    <g class="k11" transform="translate(250 90)" stroke="#f85149" stroke-width="3" stroke-linecap="round"><path d="M-6-6L6 6M6-6L-6 6"/></g>
+    <circle class="tok k12" r="8" fill="#f85149"/>
+    <g class="k13"><text x="30" y="300" class="sans" font-size="15" font-weight="700" fill="#f85149">✕</text><text x="52" y="300" class="sans" font-size="14.5" fill="#e6edf3">Input validation error: 'name' is a required property. Nothing was sent.</text></g>
+    <text class="k14 mono" x="30" y="76" font-size="14" fill="#e6edf3"><tspan fill="#2dd4bf">› </tspan>delete_address(name=&quot;old-host&quot;)</text>
+    <rect class="k15" x="243" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k16" x="403" y="124" width="14" height="92" rx="7" fill="#f85149" fill-opacity=".35" stroke="#f85149"/>
+    <g class="k17" transform="translate(410 90)" stroke="#f85149" stroke-width="3" stroke-linecap="round"><path d="M-6-6L6 6M6-6L-6 6"/></g>
+    <circle class="tok k18" r="8" fill="#f85149"/>
+    <g class="k19"><text x="30" y="300" class="sans" font-size="15" font-weight="700" fill="#f85149">✕</text><text x="52" y="300" class="sans" font-size="14.5" fill="#e6edf3">Read-only mode: refused before the request left your machine.</text></g>
+    <text class="k20 mono" x="30" y="76" font-size="14" fill="#e6edf3"><tspan fill="#2dd4bf">› </tspan>create_port_forward(extport=8443, attach_to_policy=3)</text>
+    <rect class="k21" x="243" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k22" x="403" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k23" x="563" y="124" width="14" height="92" rx="7" fill="#d29922" fill-opacity=".35" stroke="#d29922"/>
+    <g class="k24" transform="translate(570 90)" stroke="#d29922" stroke-width="3" stroke-linecap="round"><path d="M-6-6L6 6M6-6L-6 6"/></g>
+    <circle class="tok k25" r="8" fill="#d29922"/>
+    <g class="k26"><text x="30" y="300" class="sans" font-size="15" font-weight="700" fill="#d29922">✕</text><text x="52" y="300" class="sans" font-size="14.5" fill="#e6edf3">Policy 3 has ordinary destinations; FortiOS can't mix them with VIPs. Nothing was created.</text></g>
+    <text class="k27 mono" x="30" y="76" font-size="14" fill="#e6edf3"><tspan fill="#2dd4bf">› </tspan>set_config(&quot;log/setting&quot;, {&quot;fwpolicy-implicit-log&quot;: &quot;enable&quot;})</text>
+    <rect class="k28" x="243" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k29" x="403" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k30" x="563" y="124" width="14" height="92" rx="7" fill="#3fb950" fill-opacity=".35" stroke="#3fb950"/>
+    <rect class="k31" x="723" y="124" width="14" height="92" rx="7" fill="#58a6ff" fill-opacity=".35" stroke="#58a6ff"/>
+    <g class="k32" transform="translate(730 90)" stroke="#58a6ff" stroke-width="3" stroke-linecap="round"><path d="M-4-7V7M4-7V7"/></g>
+    <circle class="tok k33" r="8" fill="#58a6ff"/>
+    <g class="k34"><text x="30" y="300" class="sans" font-size="15" font-weight="700" fill="#58a6ff">◇</text><text x="52" y="300" class="sans" font-size="14.5" fill="#e6edf3">dry_run=true: here is the change, validated against the schema. Applied only with dry_run=false.</text></g>
+    <rect x="1" y="1" width="898" height="328" rx="16" fill="none" stroke="#30363d"/>
+  </g>
+</svg>
