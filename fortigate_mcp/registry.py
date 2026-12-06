@@ -19,6 +19,7 @@ from .integrations import pve as pve_integration
 from .tools import (
     appctrl,
     config,
+    connectivity,
     dns_dhcp,
     firewall,
     fortiguard,
@@ -48,6 +49,7 @@ TOOLSETS: dict[str, ModuleType] = {
     "logs": logs,
     "network": network,
     "identity": identity,
+    "connectivity": connectivity,
     "operations": operations,
     "dns_dhcp": dns_dhcp,
     "config": config,

@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Connectivity tools (coverage phase 3), in a new `connectivity` toolset: `get_ipsec_status`
+  (flags phase 2 selectors that are down), `ipsec_tunnel_action` (up, down, reset counters),
+  `get_sdwan_status` (members and SLA health checks, with findings), `get_routing_neighbors`
+  (BGP and OSPF, flags peers that aren't Established/Full), IPv6 routes and addresses
+  (`get_routing_table6`, `list_static_routes6`, `create_static_route6`, `delete_static_route6`,
+  `list_addresses6`, `create_address6`, `delete_address6`) and `list_policy_routes`.
+
+### Added
 - Access and identity tools (coverage phase 2), in a new `identity` toolset:
   - `list_local_in_policies`, `create_local_in_policy`, `update_local_in_policy`,
     `delete_local_in_policy`. Create and update dry-run by default and refuse a deny rule that

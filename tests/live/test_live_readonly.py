@@ -39,6 +39,7 @@ ARGS = {
     "policy_lookup": {"srcintf": "port2", "sourceip": "192.168.150.10", "dest": "1.1.1.1", "destport": 443},
     "route_lookup": {"destination": "1.1.1.1"},
     "get_service": {"name": "HTTPS"},
+    "get_ipsec_status": {},
     "audit_hardening": {"check_hashes": False},
 }
 # Answers that are correct for the unit's license or the token's profile, not failures.
