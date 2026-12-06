@@ -6,7 +6,7 @@ Run with a FortiGate from the environment, in read-only mode:
         uv run pytest -m live -v
 
 Last passed: FortiOS 7.6.7 build 3704, FortiGate-VM64-KVM on the evaluation license, read-only
-REST API profile (2026-12-05).
+REST API profile (2026-12-06).
 """
 
 import os
@@ -41,6 +41,7 @@ ARGS = {
     "get_service": {"name": "HTTPS"},
     "get_ipsec_status": {},
     "audit_hardening": {"check_hashes": False},
+    "get_acme_status": {"name": "Fortinet_Factory"},
 }
 # Answers that are correct for the unit's license or the token's profile, not failures.
 EXPECTED_REFUSALS = ("isn't allowed to list", "needs a FortiGuard", "not licensed", "evaluation license")
@@ -52,6 +53,11 @@ READ_TOOLS = [
     for t in mod.TOOLS
     if registry.kind(t["name"], t["inputSchema"]) == "read"
 ]
+
+
+def test_args_name_read_tools():
+    # An ARGS entry for a tool the registry doesn't class as a read never runs.
+    assert set(ARGS) <= {name for name, _, _ in READ_TOOLS}
 
 
 @pytest.fixture
@@ -71,6 +77,16 @@ async def test_read_tool(fgt_live, name, mod, schema):
         if not policies.get("results"):
             pytest.skip("no firewall policies")
         args = {"policyid": policies["results"][0]["policyid"]}
+    if name == "get_threat_feed_entries":
+        feeds = await fgt_live.get("/api/v2/cmdb/system/external-resource", {"format": "name"})
+        if not feeds.get("results"):
+            pytest.skip("no threat feeds")
+        args = {"name": feeds["results"][0]["name"]}
+    if name == "diff_config_revisions":
+        revisions = (await fgt_live.get("/api/v2/monitor/system/config-revision")).get("results") or {}
+        if not revisions.get("revisions"):
+            pytest.skip("no saved configuration revisions")
+        args = {"from_id": revisions["revisions"][0]["id"]}
     jsonschema.validate(args, schema)
     try:
         out = await mod.handle(name, args, fgt_live)

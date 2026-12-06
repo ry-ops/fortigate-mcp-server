@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- MCP resources (`fortigate://status`, `fortigate://audit/hardening`, `fortigate://schema/index`,
+  `fortigate://config/running` with secrets masked) and prompts (`harden_fortigate`,
+  `check_advisory`, `troubleshoot_flow`, `zero_to_firewall`).
+- Structured tool output: every result is also returned as `structuredContent`, and the audits,
+  `policy_lookup` and `get_system_status` declare an `outputSchema`.
+
+### Fixed
+- `policy_lookup` and `route_lookup` were hidden in read-only mode because the registry took them
+  for writes. The live suite now checks that every tool it has arguments for really runs.
+
+### Added
 - Lifecycle tools (coverage phase 5), in a new `lifecycle` toolset: `list_config_revisions`,
   `save_config_revision`, `diff_config_revisions` (unified diff against another revision or the
   running config, secrets masked), `restore_config_revision` and `reboot_fortigate` (both need
