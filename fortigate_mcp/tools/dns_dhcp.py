@@ -56,7 +56,10 @@ TOOLS = [
             "system resolvers), non-recursive (local zones only), forward-only."
         ),
         "inputSchema": schema(
-            {"interface": STR("Interface, e.g. port2"), "mode": STR("recursive, non-recursive or forward-only")},
+            {
+                "interface": STR("Interface, e.g. port2"),
+                "mode": STR("recursive, non-recursive or forward-only"),
+            },
             ["interface"],
         ),
     },
@@ -97,7 +100,9 @@ TOOLS = [
     {
         "name": "add_dns_record",
         "description": "Add a record to a local DNS zone. Wildcard (*) hostnames are rejected by FortiOS.",
-        "inputSchema": schema({"zone": STR("Zone object name"), **RECORD_SCHEMA["properties"]}, ["zone", "hostname"]),
+        "inputSchema": schema(
+            {"zone": STR("Zone object name"), **RECORD_SCHEMA["properties"]}, ["zone", "hostname"]
+        ),
     },
     {
         "name": "delete_dns_record",
@@ -112,7 +117,11 @@ TOOLS = [
     {
         "name": "list_dhcp_leases",
         "description": "Current DHCP leases handed out by the FortiGate.",
-        "inputSchema": schema({"resolve_vms": BOOL("Label IPs/MACs with the Proxmox VM that owns them (needs PROXMOX_*)"),}),
+        "inputSchema": schema(
+            {
+                "resolve_vms": BOOL("Label IPs/MACs with the Proxmox VM that owns them (needs PROXMOX_*)"),
+            }
+        ),
     },
     {
         "name": "update_dhcp_server",
@@ -151,7 +160,9 @@ TOOLS = [
     {
         "name": "delete_dhcp_reservation",
         "description": "Remove a DHCP reservation by its id (see list_dhcp_servers).",
-        "inputSchema": schema({"server_id": INT("DHCP server id"), "id": INT("Reservation id")}, ["server_id", "id"]),
+        "inputSchema": schema(
+            {"server_id": INT("DHCP server id"), "id": INT("Reservation id")}, ["server_id", "id"]
+        ),
     },
 ]
 
@@ -161,7 +172,12 @@ def _record(rec: dict[str, Any], rec_id: int) -> dict[str, Any]:
         raise ValueError(
             f"FortiOS rejects wildcard hostnames ({rec['hostname']!r}); add one record per name instead"
         )
-    out: dict[str, Any] = {"id": rec_id, "status": "enable", "type": rec.get("type", "A"), "hostname": rec["hostname"]}
+    out: dict[str, Any] = {
+        "id": rec_id,
+        "status": "enable",
+        "type": rec.get("type", "A"),
+        "hostname": rec["hostname"],
+    }
     for arg, attr in (("ip", "ip"), ("ipv6", "ipv6"), ("canonical_name", "canonical-name"), ("ttl", "ttl")):
         if rec.get(arg) is not None:
             out[attr] = rec[arg]
@@ -237,8 +253,13 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
     elif name == "update_dhcp_server":
         data = body(
             args,
-            {"dns_service": "dns-service", "domain": "domain", "default_gateway": "default-gateway",
-             "lease_time": "lease-time", "status": "status"},
+            {
+                "dns_service": "dns-service",
+                "domain": "domain",
+                "default_gateway": "default-gateway",
+                "lease_time": "lease-time",
+                "status": "status",
+            },
         )
         if args.get("vci_match") is not None:
             data["vci-match"] = "enable" if args["vci_match"] else "disable"
@@ -259,6 +280,8 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         return write_result(await client.post(path, data, v))
 
     elif name == "delete_dhcp_reservation":
-        return write_result(await client.delete(f"{DHCP}/{args['server_id']}/reserved-address/{args['id']}", v))
+        return write_result(
+            await client.delete(f"{DHCP}/{args['server_id']}/reserved-address/{args['id']}", v)
+        )
 
     raise ValueError(f"Unknown tool: {name}")

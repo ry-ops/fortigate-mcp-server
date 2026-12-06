@@ -27,6 +27,8 @@ jobs:
         run: uv sync --frozen
       - name: Lint
         run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
       - name: Tool catalog matches the code
         run: uv run python scripts/gen_tool_catalog.py --check
       - name: Tests

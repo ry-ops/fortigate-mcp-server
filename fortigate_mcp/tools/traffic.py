@@ -22,7 +22,9 @@ TOOLS = [
         ),
         "inputSchema": schema(
             {
-                "report_by": STR("source, destination (default), application, country, interface, policy or protocol"),
+                "report_by": STR(
+                    "source, destination (default), application, country, interface, policy or protocol"
+                ),
                 "sort_by": STR("bytes (default), sessions, bandwidth or packets"),
                 "count": INT("Rows to return (default 10)"),
                 "srcaddr": STR("Only sessions from this IP"),
@@ -45,7 +47,11 @@ _app_names: dict[int, str] = {}
 async def app_names(client: FortiGateClient, ids: set[int], v: dict[str, Any]) -> dict[int, str]:
     """Resolve application signature IDs to names, caching across calls."""
     for app_id in ids - _app_names.keys():
-        found = results(await client.get("/api/v2/cmdb/application/name", {**v, "filter": f"id=={app_id}", "format": "id|name"}))
+        found = results(
+            await client.get(
+                "/api/v2/cmdb/application/name", {**v, "filter": f"id=={app_id}", "format": "id|name"}
+            )
+        )
         _app_names[app_id] = found[0]["name"] if isinstance(found, list) and found else str(app_id)
     return {i: _app_names[i] for i in ids}
 
@@ -65,7 +71,12 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             raise ValueError(f"report_by must be one of {', '.join(REPORT_BY)}")
         if sort_by not in SORT_BY:
             raise ValueError(f"sort_by must be one of {', '.join(SORT_BY)}")
-        params: dict[str, Any] = {**v, "report_by": report_by, "sort_by": sort_by, "count": args.get("count", 10)}
+        params: dict[str, Any] = {
+            **v,
+            "report_by": report_by,
+            "sort_by": sort_by,
+            "count": args.get("count", 10),
+        }
         for key in ("srcaddr", "dstaddr", "policyid"):
             if args.get(key) is not None:
                 params[key] = _filter(args[key])
@@ -77,10 +88,25 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         names = await app_names(client, ids, v) if ids else {}
         out = []
         for r in rows:
-            row = {k: r.get(k) for k in (
-                "srcaddr", "dstaddr", "resolved", "country", "dst_port", "srcintf", "dstintf",
-                "sessions", "sentbyte", "rcvdbyte", "tx_bandwidth", "rx_bandwidth", "policyid",
-            ) if r.get(k) not in (None, "")}
+            row = {
+                k: r.get(k)
+                for k in (
+                    "srcaddr",
+                    "dstaddr",
+                    "resolved",
+                    "country",
+                    "dst_port",
+                    "srcintf",
+                    "dstintf",
+                    "sessions",
+                    "sentbyte",
+                    "rcvdbyte",
+                    "tx_bandwidth",
+                    "rx_bandwidth",
+                    "policyid",
+                )
+                if r.get(k) not in (None, "")
+            }
             if r.get("apps"):
                 row["applications"] = [names.get(a.get("id"), a.get("id")) for a in r["apps"]]
             out.append(row)

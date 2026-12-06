@@ -19,7 +19,7 @@ TOP, LINE = 74, 23
 SCENES = [
     [
         ("prompt", "Who is using the most bandwidth right now?", 0.4),
-        ("call", "get_top_traffic(report_by=\"destination\", resolve_vms=true)", 2.4),
+        ("call", 'get_top_traffic(report_by="destination", resolve_vms=true)', 2.4),
         ("out", "speed.cloudflare.com:443   13.8 MB   HTTPS.BROWSER", 3.4),
         ("dim", "from 192.168.150.12 = 112 k3s-worker2 (qemu on pve01)", 3.8),
         ("say", "One heavy flow: VM 112 (k3s-worker2) is downloading from", 5.4),
@@ -27,7 +27,7 @@ SCENES = [
     ],
     [
         ("prompt", "Give the whoami app a name on the lab network.", 0.4),
-        ("call", "k8s_sync_ingress_dns(zone=\"lab\", dry_run=false)", 2.4),
+        ("call", 'k8s_sync_ingress_dns(zone="lab", dry_run=false)', 2.4),
         ("ok", "+ whoami.lab -> 192.168.150.10", 3.4),
         ("ok", "+ whoami.lab -> 192.168.150.11", 3.7),
         ("ok", "+ whoami.lab -> 192.168.150.12", 4.0),
@@ -47,8 +47,15 @@ SCENES = [
     ],
 ]
 
-COLORS = {"prompt": "#e6edf3", "call": "#e6edf3", "out": "#c9d1d9", "ok": "#3fb950", "err": "#f85149",
-          "dim": "#8b949e", "say": "#e6edf3"}
+COLORS = {
+    "prompt": "#e6edf3",
+    "call": "#e6edf3",
+    "out": "#c9d1d9",
+    "ok": "#3fb950",
+    "err": "#f85149",
+    "dim": "#8b949e",
+    "say": "#e6edf3",
+}
 
 
 def kt(*times: float) -> str:
@@ -62,43 +69,59 @@ def main() -> None:
     defs, body = [], []
     for si, scene in enumerate(SCENES):
         start = si * SCENE
-        group = ['  <g opacity="0">',
-                 f'    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt(0, start, start + .2, start + SCENE - .4, start + SCENE - .1, total)}" dur="{total:g}s" repeatCount="indefinite"/>']
+        group = [
+            '  <g opacity="0">',
+            f'    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt(0, start, start + 0.2, start + SCENE - 0.4, start + SCENE - 0.1, total)}" dur="{total:g}s" repeatCount="indefinite"/>',
+        ]
         y = TOP
         for li, (kind, text, t) in enumerate(scene):
             at = start + t
             if kind == "prompt":
                 cid = f"c{si}{li}"
                 width = 24 + len(text) * 8.7
-                defs.append(f'    <clipPath id="{cid}"><rect x="40" y="{y - 16}" height="24" width="0">'
-                            f'<animate attributeName="width" values="0;0;{width:.0f};{width:.0f}" '
-                            f'keyTimes="{kt(0, at, at + min(1.6, len(text) * .035), total)}" dur="{total:g}s" repeatCount="indefinite"/></rect></clipPath>')
-                group.append(f'    <g clip-path="url(#{cid})"><text x="40" y="{y}" class="m" fill="#2dd4bf">&gt;</text>'
-                             f'<text x="58" y="{y}" class="m" fill="{COLORS[kind]}">{escape(text)}</text></g>')
+                defs.append(
+                    f'    <clipPath id="{cid}"><rect x="40" y="{y - 16}" height="24" width="0">'
+                    f'<animate attributeName="width" values="0;0;{width:.0f};{width:.0f}" '
+                    f'keyTimes="{kt(0, at, at + min(1.6, len(text) * 0.035), total)}" dur="{total:g}s" repeatCount="indefinite"/></rect></clipPath>'
+                )
+                group.append(
+                    f'    <g clip-path="url(#{cid})"><text x="40" y="{y}" class="m" fill="#2dd4bf">&gt;</text>'
+                    f'<text x="58" y="{y}" class="m" fill="{COLORS[kind]}">{escape(text)}</text></g>'
+                )
                 y += LINE + 10
                 continue
-            appear = (f'<animate attributeName="opacity" values="0;0;1;1" keyTimes="{kt(0, at, at + .25, total)}" '
-                      f'dur="{total:g}s" repeatCount="indefinite"/>')
+            appear = (
+                f'<animate attributeName="opacity" values="0;0;1;1" keyTimes="{kt(0, at, at + 0.25, total)}" '
+                f'dur="{total:g}s" repeatCount="indefinite"/>'
+            )
             if kind == "call":
                 if y > TOP + LINE + 10:
                     y += 6
-                group.append(f'    <g opacity="0">{appear}<circle cx="46" cy="{y - 4}" r="4.5" fill="#2dd4bf"/>'
-                             f'<text x="58" y="{y}" class="m"><tspan fill="#8b949e">fortigate · </tspan>'
-                             f'<tspan fill="{COLORS[kind]}" font-weight="600">{escape(text)}</tspan></text></g>')
+                group.append(
+                    f'    <g opacity="0">{appear}<circle cx="46" cy="{y - 4}" r="4.5" fill="#2dd4bf"/>'
+                    f'<text x="58" y="{y}" class="m"><tspan fill="#8b949e">fortigate · </tspan>'
+                    f'<tspan fill="{COLORS[kind]}" font-weight="600">{escape(text)}</tspan></text></g>'
+                )
                 y += LINE
             elif kind == "say":
                 if scene[li - 1][0] != "say":
                     y += 10
-                    group.append(f'    <g opacity="0">{appear}<circle cx="46" cy="{y - 4}" r="4.5" fill="#e6edf3"/></g>')
-                group.append(f'    <g opacity="0">{appear}<text x="58" y="{y}" class="s" fill="{COLORS[kind]}">{escape(text)}</text></g>')
+                    group.append(
+                        f'    <g opacity="0">{appear}<circle cx="46" cy="{y - 4}" r="4.5" fill="#e6edf3"/></g>'
+                    )
+                group.append(
+                    f'    <g opacity="0">{appear}<text x="58" y="{y}" class="s" fill="{COLORS[kind]}">{escape(text)}</text></g>'
+                )
                 y += LINE
             else:
                 # The tree glyph and the content sit at fixed x so every result row lines up.
                 first = scene[li - 1][0] == "call"
                 mark = "✗ " if kind == "err" and first else ("  " if kind == "err" else "")
                 glyph = f'<text x="66" y="{y}" class="m" fill="#484f58">⎿</text>' if first else ""
-                group.append(f'    <g opacity="0">{appear}{glyph}<text x="86" y="{y}" class="m" '
-                             f'fill="{COLORS[kind]}">{mark}{escape(text)}</text></g>')
+                group.append(
+                    f'    <g opacity="0">{appear}{glyph}<text x="86" y="{y}" class="m" '
+                    f'fill="{COLORS[kind]}">{mark}{escape(text)}</text></g>'
+                )
                 y += LINE
         assert y < H - 40, f"scene {si} overflows ({y})"
         group.append("  </g>")
@@ -110,9 +133,11 @@ def main() -> None:
         start = si * SCENE
         cx = W / 2 - 16 + si * 16
         dots.append(f'  <circle cx="{cx:g}" cy="{H - 22}" r="4" fill="#30363d"/>')
-        dots.append(f'  <circle cx="{cx:g}" cy="{H - 22}" r="4" fill="#2dd4bf" opacity="0"><animate attributeName="opacity" '
-                    f'values="0;0;1;1;0;0" keyTimes="{kt(0, start, start + .2, start + SCENE - .4, start + SCENE - .1, total)}" '
-                    f'dur="{total:g}s" repeatCount="indefinite"/></circle>')
+        dots.append(
+            f'  <circle cx="{cx:g}" cy="{H - 22}" r="4" fill="#2dd4bf" opacity="0"><animate attributeName="opacity" '
+            f'values="0;0;1;1;0;0" keyTimes="{kt(0, start, start + 0.2, start + SCENE - 0.4, start + SCENE - 0.1, total)}" '
+            f'dur="{total:g}s" repeatCount="indefinite"/></circle>'
+        )
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="t d" xml:space="preserve">
   <title id="t">fortigate-mcp-server in a Claude Code session</title>

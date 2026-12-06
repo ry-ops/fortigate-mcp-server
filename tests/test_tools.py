@@ -16,8 +16,15 @@ async def test_create_policy_body(fgt):
     c, rec = fgt
     await firewall.handle(
         "create_firewall_policy",
-        {"name": "HOME-to-TRAEFIK", "srcintf": ["port1"], "dstintf": ["port2"], "srcaddr": ["HOME-NETS"],
-         "dstaddr": ["K3S-NODES"], "service": ["HTTP", "HTTPS"], "nat": False},
+        {
+            "name": "HOME-to-TRAEFIK",
+            "srcintf": ["port1"],
+            "dstintf": ["port2"],
+            "srcaddr": ["HOME-NETS"],
+            "dstaddr": ["K3S-NODES"],
+            "service": ["HTTP", "HTTPS"],
+            "nat": False,
+        },
         c,
     )
     b = rec.body()
@@ -50,8 +57,15 @@ async def test_move_policy_params(fgt):
 
 async def test_address_range_and_cidr(fgt):
     c, rec = fgt
-    await firewall.handle("create_address", {"name": "K3S-NODES", "start_ip": "192.168.150.10", "end_ip": "192.168.150.12"}, c)
-    assert rec.body() == {"name": "K3S-NODES", "type": "iprange", "start-ip": "192.168.150.10", "end-ip": "192.168.150.12"}
+    await firewall.handle(
+        "create_address", {"name": "K3S-NODES", "start_ip": "192.168.150.10", "end_ip": "192.168.150.12"}, c
+    )
+    assert rec.body() == {
+        "name": "K3S-NODES",
+        "type": "iprange",
+        "start-ip": "192.168.150.10",
+        "end-ip": "192.168.150.12",
+    }
     await firewall.handle("create_address", {"name": "LAB-NET", "subnet": "192.168.150.0/24"}, c)
     assert rec.body()["subnet"] == "192.168.150.0 255.255.255.0"
 
@@ -64,11 +78,20 @@ async def test_address_name_is_url_quoted(fgt):
 
 async def test_dhcp_reservation_uses_reserved_action(fgt):
     c, rec = fgt
-    rec.respond("GET", "/api/v2/cmdb/system.dhcp/server/1/reserved-address", 200,
-                {"results": [{"id": 1}, {"id": 2}]})
-    await dns_dhcp.handle("add_dhcp_reservation", {"server_id": 1, "mac": "BC:24:11:00:00:01", "ip": "192.168.150.10"}, c)
+    rec.respond(
+        "GET", "/api/v2/cmdb/system.dhcp/server/1/reserved-address", 200, {"results": [{"id": 1}, {"id": 2}]}
+    )
+    await dns_dhcp.handle(
+        "add_dhcp_reservation", {"server_id": 1, "mac": "BC:24:11:00:00:01", "ip": "192.168.150.10"}, c
+    )
     b = rec.body()
-    assert b == {"id": 3, "type": "mac", "mac": "bc:24:11:00:00:01", "action": "reserved", "ip": "192.168.150.10"}
+    assert b == {
+        "id": 3,
+        "type": "mac",
+        "mac": "bc:24:11:00:00:01",
+        "action": "reserved",
+        "ip": "192.168.150.10",
+    }
 
 
 async def test_wildcard_dns_record_rejected_before_any_request(fgt):
@@ -88,7 +111,9 @@ async def test_set_dns_server_creates_when_missing(fgt):
 
 async def test_static_route_converts_cidr(fgt):
     c, rec = fgt
-    await network.handle("create_static_route", {"dst": "0.0.0.0/0", "gateway": "10.0.0.1", "device": "port1"}, c)
+    await network.handle(
+        "create_static_route", {"dst": "0.0.0.0/0", "gateway": "10.0.0.1", "device": "port1"}, c
+    )
     assert rec.body() == {"dst": "0.0.0.0 0.0.0.0", "device": "port1", "gateway": "10.0.0.1"}
 
 
@@ -105,7 +130,9 @@ async def test_backup_allowed_in_read_only_and_written_to_file(monkeypatch, fgt,
     c, rec = fgt
     monkeypatch.setattr(client_mod, "FORTIGATE_READ_ONLY", True)
     conf = '#config-version=FGVMK6-7.6.7\nconfig system global\n    set alias "x"\n    set hostname "fgt-lab"\nend\n'
-    rec.responses[("POST", "/api/v2/monitor/system/config/backup")] = __import__("httpx").Response(200, text=conf)
+    rec.responses[("POST", "/api/v2/monitor/system/config/backup")] = __import__("httpx").Response(
+        200, text=conf
+    )
     monkeypatch.setenv("FORTIGATE_BACKUP_DIR", str(tmp_path))
     out = await system.handle("backup_config", {"filename": "b.conf"}, c)
     assert (tmp_path / "b.conf").read_text() == conf
@@ -120,7 +147,8 @@ async def test_backup_never_overwrites_or_leaves_the_backup_dir(monkeypatch, fgt
 
     c, rec = fgt
     rec.responses[("POST", "/api/v2/monitor/system/config/backup")] = __import__("httpx").Response(
-        200, text='#config-version=FGVMK6-7.6.7\nconfig system global\nend\n')
+        200, text="#config-version=FGVMK6-7.6.7\nconfig system global\nend\n"
+    )
     monkeypatch.setenv("FORTIGATE_BACKUP_DIR", str(tmp_path))
     existing = tmp_path / "b.conf"
     existing.write_text("keep me")
@@ -140,9 +168,17 @@ async def test_resource_usage_keeps_current_values(fgt):
     from fortigate_mcp.tools import system
 
     c, rec = fgt
-    rec.respond("GET", "/api/v2/monitor/system/resource/usage", 200,
-                {"results": {"cpu": [{"current": 3, "historical": {"1-min": {"values": [[1, 2]]}}}],
-                             "mem": [{"current": 71}]}})
+    rec.respond(
+        "GET",
+        "/api/v2/monitor/system/resource/usage",
+        200,
+        {
+            "results": {
+                "cpu": [{"current": 3, "historical": {"1-min": {"values": [[1, 2]]}}}],
+                "mem": [{"current": 71}],
+            }
+        },
+    )
     assert await system.handle("get_resource_usage", {}, c) == {"cpu": 3, "mem": 71}
 
 
@@ -155,8 +191,12 @@ async def test_sessions_uses_plural_endpoint(fgt):
 
 async def test_sessions_explains_an_empty_list(fgt):
     c, rec = fgt
-    rec.respond("GET", "/api/v2/monitor/firewall/sessions", 200, {"results": {
-        "summary": {"matched_count": 0, "session_count": 4}, "details": []}})
+    rec.respond(
+        "GET",
+        "/api/v2/monitor/firewall/sessions",
+        200,
+        {"results": {"summary": {"matched_count": 0, "session_count": 4}, "details": []}},
+    )
     out = await firewall.handle("list_sessions", {}, c)
     assert rec.requests[0].url.params["summary"] == "true"
     assert out["sessions"] == [] and out["total_sessions"] == 4 and "FortiGate itself" in out["note"]

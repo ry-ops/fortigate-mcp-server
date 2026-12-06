@@ -142,7 +142,9 @@ async def _sync_dns(args: dict[str, Any], client: FortiGateClient, v: dict[str, 
         "domain": domain,
         "add": [{"hostname": h, "fqdn": f"{h}.{domain}", "ip": ip} for h, ip in add],
         "remove": remove,
-        "unchanged": sorted(f"{h}.{domain} -> {ip}" for h, ips in desired.items() for ip in ips if (h, ip) in existing),
+        "unchanged": sorted(
+            f"{h}.{domain} -> {ip}" for h, ips in desired.items() for ip in ips if (h, ip) in existing
+        ),
         "skipped": skipped,
     }
     if args.get("dry_run", True):
@@ -220,7 +222,9 @@ async def _sync_nodes(args: dict[str, Any], client: FortiGateClient, v: dict[str
     if group:
         await client.put(f"{ADDRGRP}/{mkey(target)}", {"member": names(member_names)}, v)
     else:
-        await client.post(ADDRGRP, {"name": target, "member": names(member_names), "comment": "k8s nodes (synced)"}, v)
+        await client.post(
+            ADDRGRP, {"name": target, "member": names(member_names), "comment": "k8s nodes (synced)"}, v
+        )
     for m in stale:
         await client.delete(f"{ADDRESS}/{mkey(m)}", v)
     return {"dry_run": False, **plan}
@@ -246,4 +250,3 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         return await _sync_nodes(args, client, v)
 
     raise ValueError(f"Unknown tool: {name}")
-

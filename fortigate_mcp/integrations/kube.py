@@ -49,7 +49,9 @@ class KubeClient:
         cluster = _named(cfg.get("clusters", []), ctx["cluster"], "cluster")
         user = _named(cfg.get("users", []), ctx["user"], "user")
         if "exec" in user or "auth-provider" in user:
-            raise ValueError("kubeconfig exec/auth-provider users are not supported; use a cert or token user")
+            raise ValueError(
+                "kubeconfig exec/auth-provider users are not supported; use a cert or token user"
+            )
 
         self.server = cluster["server"].rstrip("/")
         self.context = ctx_name
@@ -102,10 +104,23 @@ class KubeClient:
         out = []
         for n in (await self.get("/api/v1/nodes")).get("items", []):
             addrs = {a["type"]: a["address"] for a in n.get("status", {}).get("addresses", [])}
-            ready = next((c["status"] for c in n.get("status", {}).get("conditions", []) if c["type"] == "Ready"), "Unknown")
-            roles = sorted(k.split("/", 1)[1] for k in n["metadata"].get("labels", {}) if k.startswith("node-role.kubernetes.io/"))
-            out.append({"name": n["metadata"]["name"], "internal_ip": addrs.get("InternalIP"),
-                        "ready": ready == "True", "roles": roles or ["worker"]})
+            ready = next(
+                (c["status"] for c in n.get("status", {}).get("conditions", []) if c["type"] == "Ready"),
+                "Unknown",
+            )
+            roles = sorted(
+                k.split("/", 1)[1]
+                for k in n["metadata"].get("labels", {})
+                if k.startswith("node-role.kubernetes.io/")
+            )
+            out.append(
+                {
+                    "name": n["metadata"]["name"],
+                    "internal_ip": addrs.get("InternalIP"),
+                    "ready": ready == "True",
+                    "roles": roles or ["worker"],
+                }
+            )
         return out
 
     async def load_balancers(self) -> list[dict[str, Any]]:
@@ -113,26 +128,53 @@ class KubeClient:
         for s in (await self.get("/api/v1/services")).get("items", []):
             if s.get("spec", {}).get("type") != "LoadBalancer":
                 continue
-            ips = [i.get("ip") for i in s.get("status", {}).get("loadBalancer", {}).get("ingress", []) if i.get("ip")]
-            out.append({"namespace": s["metadata"]["namespace"], "name": s["metadata"]["name"], "ips": ips,
-                        "ports": [f"{p.get('port')}/{p.get('protocol', 'TCP')}" for p in s["spec"].get("ports", [])]})
+            ips = [
+                i.get("ip")
+                for i in s.get("status", {}).get("loadBalancer", {}).get("ingress", [])
+                if i.get("ip")
+            ]
+            out.append(
+                {
+                    "namespace": s["metadata"]["namespace"],
+                    "name": s["metadata"]["name"],
+                    "ips": ips,
+                    "ports": [
+                        f"{p.get('port')}/{p.get('protocol', 'TCP')}" for p in s["spec"].get("ports", [])
+                    ],
+                }
+            )
         return out
 
     async def ingress_hosts(self) -> list[dict[str, Any]]:
         """Hostnames from Ingress objects and Traefik IngressRoutes, with the IPs they are served on."""
         out = []
         for ing in (await self.get("/apis/networking.k8s.io/v1/ingresses")).get("items", []):
-            ips = [i.get("ip") for i in ing.get("status", {}).get("loadBalancer", {}).get("ingress", []) if i.get("ip")]
+            ips = [
+                i.get("ip")
+                for i in ing.get("status", {}).get("loadBalancer", {}).get("ingress", [])
+                if i.get("ip")
+            ]
             hosts = {r.get("host") for r in ing.get("spec", {}).get("rules", []) if r.get("host")}
             for tls in ing.get("spec", {}).get("tls", []) or []:
                 hosts.update(h for h in tls.get("hosts", []) if h)
             for h in sorted(hosts):
-                out.append({"host": h, "ips": ips, "source": f"Ingress {ing['metadata']['namespace']}/{ing['metadata']['name']}"})
+                out.append(
+                    {
+                        "host": h,
+                        "ips": ips,
+                        "source": f"Ingress {ing['metadata']['namespace']}/{ing['metadata']['name']}",
+                    }
+                )
         routes = await self.get("/apis/traefik.io/v1alpha1/ingressroutes", missing_ok=True)
         for ir in (routes or {}).get("items", []):
             for route in ir.get("spec", {}).get("routes", []):
                 for h in re.findall(r"Host\(([^)]*)\)", route.get("match", "")):
                     for host in re.findall(r"[`\"']([^`\"']+)[`\"']", h):
-                        out.append({"host": host, "ips": [],
-                                    "source": f"IngressRoute {ir['metadata']['namespace']}/{ir['metadata']['name']}"})
+                        out.append(
+                            {
+                                "host": host,
+                                "ips": [],
+                                "source": f"IngressRoute {ir['metadata']['namespace']}/{ir['metadata']['name']}",
+                            }
+                        )
         return out

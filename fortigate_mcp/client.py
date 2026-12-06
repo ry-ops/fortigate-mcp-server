@@ -188,24 +188,16 @@ class FortiGateClient:
             raise FortiGateAPIError(method, path, response.status_code, data)
         return data
 
-    async def _send(
-        self, method: str, url: str, query: dict[str, Any], body: Any | None
-    ) -> httpx.Response:
-        return await self.client.request(
-            method, url, params=query, json=body, headers=self._headers(method)
-        )
+    async def _send(self, method: str, url: str, query: dict[str, Any], body: Any | None) -> httpx.Response:
+        return await self.client.request(method, url, params=query, json=body, headers=self._headers(method))
 
     async def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         return await self.request("GET", path, params)
 
-    async def post(
-        self, path: str, body: Any | None = None, params: dict[str, Any] | None = None
-    ) -> Any:
+    async def post(self, path: str, body: Any | None = None, params: dict[str, Any] | None = None) -> Any:
         return await self.request("POST", path, params, body)
 
-    async def put(
-        self, path: str, body: Any | None = None, params: dict[str, Any] | None = None
-    ) -> Any:
+    async def put(self, path: str, body: Any | None = None, params: dict[str, Any] | None = None) -> Any:
         return await self.request("PUT", path, params, body)
 
     async def delete(self, path: str, params: dict[str, Any] | None = None) -> Any:

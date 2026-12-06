@@ -114,8 +114,10 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         return {
             "matches": len(found),
             "results": [
-                {**{k: a.get(k) for k in ("id", "name", "risk", "technology", "vendor")},
-                 "category": cats.get(a.get("category"), a.get("category"))}
+                {
+                    **{k: a.get(k) for k in ("id", "name", "risk", "technology", "vendor")},
+                    "category": cats.get(a.get("category"), a.get("category")),
+                }
                 for a in found[:limit]
             ],
         }
@@ -129,7 +131,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         path = f"{APP_LIST}/{mkey(args['name'])}" if args.get("name") else APP_LIST
         profiles = results(await client.get(path, v))
         profiles = profiles if isinstance(profiles, list) else [profiles]
-        app_ids = {a["id"] for p in profiles for e in p.get("entries") or [] for a in e.get("application") or []}
+        app_ids = {
+            a["id"] for p in profiles for e in p.get("entries") or [] for a in e.get("application") or []
+        }
         apps = await app_names(client, app_ids, v) if app_ids else {}
         out = []
         for p in profiles:
@@ -182,11 +186,15 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             # Ordered cmdb tables support action=move; put the rule before the current first rule.
             await client.put(f"{base}/{rule_id}", None, {**v, "action": "move", "before": existing[0]["id"]})
             out["position"] = "top"
-        elif position == "bottom" and any(not e.get("application") and not e.get("category") for e in existing):
+        elif position == "bottom" and any(
+            not e.get("application") and not e.get("category") for e in existing
+        ):
             out["warning"] = "An earlier rule matches all applications, so this rule will never be reached."
         return out
 
     elif name == "delete_app_control_rule":
-        return write_result(await client.delete(f"{APP_LIST}/{mkey(args['profile'])}/entries/{args['id']}", v))
+        return write_result(
+            await client.delete(f"{APP_LIST}/{mkey(args['profile'])}/entries/{args['id']}", v)
+        )
 
     raise ValueError(f"Unknown tool: {name}")

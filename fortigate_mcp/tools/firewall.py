@@ -64,10 +64,19 @@ SECURITY_PROFILES = {
     "webfilter_profile": "webfilter-profile",
 }
 POLICY_MAP = {
-    "name": "name", "srcintf": "srcintf", "dstintf": "dstintf", "srcaddr": "srcaddr",
-    "dstaddr": "dstaddr", "service": "service", "action": "action", "schedule": "schedule",
-    "logtraffic": "logtraffic", "status": "status", "comments": "comments",
-    "ssl_ssh_profile": "ssl-ssh-profile", **SECURITY_PROFILES,
+    "name": "name",
+    "srcintf": "srcintf",
+    "dstintf": "dstintf",
+    "srcaddr": "srcaddr",
+    "dstaddr": "dstaddr",
+    "service": "service",
+    "action": "action",
+    "schedule": "schedule",
+    "logtraffic": "logtraffic",
+    "status": "status",
+    "comments": "comments",
+    "ssl_ssh_profile": "ssl-ssh-profile",
+    **SECURITY_PROFILES,
 }
 POLICY_LISTS = ("srcintf", "dstintf", "srcaddr", "dstaddr", "service")
 
@@ -181,8 +190,12 @@ TOOLS = [
         "name": "create_address_group",
         "description": "Create an address group.",
         "inputSchema": schema(
-            {"name": STR("Group name"), "members": STR_LIST("Member address names"),
-             "comment": STR("Comment"), "extra": EXTRA},
+            {
+                "name": STR("Group name"),
+                "members": STR_LIST("Member address names"),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
             ["name", "members"],
         ),
     },
@@ -190,8 +203,12 @@ TOOLS = [
         "name": "update_address_group",
         "description": "Update an address group. members replaces the whole member list.",
         "inputSchema": schema(
-            {"name": STR("Group name"), "members": STR_LIST("Complete new member list"),
-             "comment": STR("Comment"), "extra": EXTRA},
+            {
+                "name": STR("Group name"),
+                "members": STR_LIST("Complete new member list"),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
             ["name"],
         ),
     },
@@ -232,8 +249,12 @@ TOOLS = [
             "license's 3-policy limit."
         ),
         "inputSchema": schema(
-            {"name": STR("Group name"), "members": STR_LIST("Service or group names"),
-             "comment": STR("Comment"), "extra": EXTRA},
+            {
+                "name": STR("Group name"),
+                "members": STR_LIST("Service or group names"),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
             ["name", "members"],
         ),
     },
@@ -241,8 +262,12 @@ TOOLS = [
         "name": "update_service_group",
         "description": "Update a service group. members replaces the whole member list.",
         "inputSchema": schema(
-            {"name": STR("Group name"), "members": STR_LIST("Complete new member list"),
-             "comment": STR("Comment"), "extra": EXTRA},
+            {
+                "name": STR("Group name"),
+                "members": STR_LIST("Complete new member list"),
+                "comment": STR("Comment"),
+                "extra": EXTRA,
+            },
             ["name"],
         ),
     },
@@ -257,6 +282,7 @@ TOOLS = [
         "inputSchema": schema({"name": STR("Service name")}, ["name"]),
     },
 ]
+
 
 def _address_body(args: dict[str, Any]) -> dict[str, Any]:
     data = body(args, {"name": "name", "comment": "comment", "fqdn": "fqdn"})
@@ -408,8 +434,12 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
     elif name == "create_service":
         data = body(
             args,
-            {"name": "name", "tcp_portrange": "tcp-portrange", "udp_portrange": "udp-portrange",
-             "comment": "comment"},
+            {
+                "name": "name",
+                "tcp_portrange": "tcp-portrange",
+                "udp_portrange": "udp-portrange",
+                "comment": "comment",
+            },
         )
         return write_result(await client.post(SERVICE, data, v))
 

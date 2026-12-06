@@ -64,11 +64,20 @@ def all_tools() -> list[dict]:
 
 def render() -> str:
     total = len(all_tools())
-    lines = [START, "", f"**{total} tools** in {len(AREAS)} areas. Expand an area for one line per tool; "
-             "your MCP client shows each tool's full description and input schema.", ""]
+    lines = [
+        START,
+        "",
+        f"**{total} tools** in {len(AREAS)} areas. Expand an area for one line per tool; "
+        "your MCP client shows each tool's full description and input schema.",
+        "",
+    ]
     for title, mod in AREAS:
-        lines += [f"<details><summary><b>{title}</b> · {len(mod.TOOLS)}</summary>", "",
-                  "| Tool | What it does |", "|---|---|"]
+        lines += [
+            f"<details><summary><b>{title}</b> · {len(mod.TOOLS)}</summary>",
+            "",
+            "| Tool | What it does |",
+            "|---|---|",
+        ]
         lines += [f"| `{t['name']}` | {first_sentence(t['description'])} |" for t in mod.TOOLS]
         lines += ["", "</details>", ""]
     lines.append(END)
@@ -81,10 +90,12 @@ def main() -> int:
     if START not in text or END not in text:
         print("README.md has no TOOLS markers", file=sys.stderr)
         return 1
-    new = text[: text.index(START)] + render() + text[text.index(END) + len(END):]
+    new = text[: text.index(START)] + render() + text[text.index(END) + len(END) :]
     if "--check" in sys.argv:
         if new != text:
-            print("README tool catalog is out of date: run python3 scripts/gen_tool_catalog.py", file=sys.stderr)
+            print(
+                "README tool catalog is out of date: run python3 scripts/gen_tool_catalog.py", file=sys.stderr
+            )
             return 1
         print("README tool catalog is up to date")
         return 0

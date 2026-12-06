@@ -112,26 +112,49 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
 
     elif name == "update_ssl_ssh_profile":
         if args["name"] in READ_ONLY_PROFILES:
-            raise ValueError(f"{args['name']!r} is a read-only built-in profile; edit custom-deep-inspection or a copy")
+            raise ValueError(
+                f"{args['name']!r} is a read-only built-in profile; edit custom-deep-inspection or a copy"
+            )
         data = body(args, {"caname": "caname", "untrusted_caname": "untrusted-caname", "comment": "comment"})
         return write_result(await client.put(f"{SSL_PROFILE}/{mkey(args['name'])}", data, v))
 
     elif name == "list_certificates":
-        certs = results(await client.get("/api/v2/monitor/system/available-certificates", {**v, "scope": "global"}))
+        certs = results(
+            await client.get("/api/v2/monitor/system/available-certificates", {**v, "scope": "global"})
+        )
         if not isinstance(certs, list):
             return certs
         out = []
         for c in certs:
             if not args.get("include_bundle") and c.get("source") == "bundle":
                 continue
-            if args.get("name_contains") and args["name_contains"].lower() not in str(c.get("name", "")).lower():
+            if (
+                args.get("name_contains")
+                and args["name_contains"].lower() not in str(c.get("name", "")).lower()
+            ):
                 continue
             row = {
                 k: c.get(k)
-                for k in ("name", "type", "source", "key_type", "key_size", "status", "is_ca",
-                          "is_deep_inspection_cert", "subject", "issuer", "valid_to", "fingerprint")
+                for k in (
+                    "name",
+                    "type",
+                    "source",
+                    "key_type",
+                    "key_size",
+                    "status",
+                    "is_ca",
+                    "is_deep_inspection_cert",
+                    "subject",
+                    "issuer",
+                    "valid_to",
+                    "fingerprint",
+                )
             }
-            if c.get("key_type") == "RSA" and isinstance(c.get("key_size"), int) and c["key_size"] < WEAK_KEY_BITS:
+            if (
+                c.get("key_type") == "RSA"
+                and isinstance(c.get("key_size"), int)
+                and c["key_size"] < WEAK_KEY_BITS
+            ):
                 row["weak"] = True
             out.append(row)
         return out

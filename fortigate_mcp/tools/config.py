@@ -65,8 +65,10 @@ TOOLS = [
             "sub-fields of a nested table."
         ),
         "inputSchema": schema(
-            {"endpoint": STR("e.g. router/bgp, log.syslogd/setting, firewall/local-in-policy"),
-             "field": STR("One field to describe in full (optional)")},
+            {
+                "endpoint": STR("e.g. router/bgp, log.syslogd/setting, firewall/local-in-policy"),
+                "field": STR("One field to describe in full (optional)"),
+            },
             ["endpoint"],
         ),
     },
@@ -77,8 +79,11 @@ TOOLS = [
             "entry by mkey. Password and key fields are shown as '<set>', never their values."
         ),
         "inputSchema": schema(
-            {"endpoint": STR("e.g. system/global, router/static, user/local"),
-             "mkey": STR("Entry key for a table endpoint (optional)"), **LIST_PROPS},
+            {
+                "endpoint": STR("e.g. system/global, router/static, user/local"),
+                "mkey": STR("Entry key for a table endpoint (optional)"),
+                **LIST_PROPS,
+            },
             ["endpoint"],
         ),
     },
@@ -111,8 +116,10 @@ TOOLS = [
             "dedicated tools or fortigate_api."
         ),
         "inputSchema": schema(
-            {"endpoint": STR("e.g. system/ha-peer or system/available-certificates"),
-             "params": OBJ("Query parameters the endpoint documents (see search_api)")},
+            {
+                "endpoint": STR("e.g. system/ha-peer or system/available-certificates"),
+                "params": OBJ("Query parameters the endpoint documents (see search_api)"),
+            },
             ["endpoint"],
         ),
     },
@@ -123,7 +130,7 @@ def _norm(endpoint: str) -> str:
     e = endpoint.strip().strip("/")
     for prefix in ("api/v2/cmdb/", "api/v2/monitor/", "cmdb/", "monitor/"):
         if e.startswith(prefix):
-            e = e[len(prefix):]
+            e = e[len(prefix) :]
     return e
 
 
@@ -151,7 +158,8 @@ async def _cmdb_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, d
                 "mkey": r["schema"].get("mkey"),
                 "help": r["schema"].get("help", ""),
             }
-            for r in resp if isinstance(r, dict) and "schema" in r
+            for r in resp
+            if isinstance(r, dict) and "schema" in r
         }
     client._cmdb_index = cached  # type: ignore[attr-defined]
     return cached
@@ -217,7 +225,12 @@ def _field_summary(f: dict[str, Any], depth: int = 0) -> dict[str, Any]:
     out = {"type": f.get("type"), "help": f.get("help", "")}
     if f.get("options"):
         out["options"] = [o.get("name") for o in f["options"]]
-    for src, dst in (("default", "default"), ("min-value", "min"), ("max-value", "max"), ("size", "max_length")):
+    for src, dst in (
+        ("default", "default"),
+        ("min-value", "min"),
+        ("max-value", "max"),
+        ("size", "max_length"),
+    ):
         if f.get(src) not in (None, ""):
             out[dst] = f[src]
     if f.get("multiple_values"):
@@ -257,7 +270,9 @@ def _validate(sch: dict[str, Any], fields: dict[str, Any]) -> tuple[dict[str, An
         f = children.get(name)
         if f is None:
             close = difflib.get_close_matches(name, children, n=3)
-            errors.append(f"unknown field '{name}'" + (f" (did you mean {', '.join(close)}?)" if close else ""))
+            errors.append(
+                f"unknown field '{name}'" + (f" (did you mean {', '.join(close)}?)" if close else "")
+            )
             continue
         if f.get("category") == "table":
             key = f.get("mkey") or "name"
@@ -310,7 +325,11 @@ async def set_config(client: FortiGateClient, args: dict[str, Any]) -> dict[str,
 
     body, errors = _validate(sch, fields) if action != "delete" else ({}, [])
     if errors:
-        return {"valid": False, "errors": errors, "hint": f"describe_config endpoint={endpoint} lists the fields"}
+        return {
+            "valid": False,
+            "errors": errors,
+            "hint": f"describe_config endpoint={endpoint} lists the fields",
+        }
 
     base = f"{CMDB}/{endpoint}"
     path = f"{base}/{mkey(key)}" if is_table and action != "create" else base
@@ -349,8 +368,11 @@ async def set_config(client: FortiGateClient, args: dict[str, Any]) -> dict[str,
 
 def _score(query: list[str], endpoint: str, text: str) -> int:
     ep, text = endpoint.lower(), text.lower()
-    return sum((3 if w in ep else 0) + (1 if w in text else 0) for w in query) if all(
-        w in ep or w in text for w in query) else 0
+    return (
+        sum((3 if w in ep else 0) + (1 if w in text else 0) for w in query)
+        if all(w in ep or w in text for w in query)
+        else 0
+    )
 
 
 async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> Any:
@@ -368,14 +390,34 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             for ep, meta in (cmdb_index or {}).items():
                 s = _score(words, ep, meta["help"])
                 if s:
-                    hits.append((s, {"kind": "cmdb", "endpoint": ep, "type": meta["category"],
-                                     "key": meta["mkey"], "help": meta["help"]}))
+                    hits.append(
+                        (
+                            s,
+                            {
+                                "kind": "cmdb",
+                                "endpoint": ep,
+                                "type": meta["category"],
+                                "key": meta["mkey"],
+                                "help": meta["help"],
+                            },
+                        )
+                    )
         if kind in ("monitor", "both"):
             for ep, meta in (monitor_index or {}).items():
                 s = _score(words, ep, meta["help"])
                 if s and meta["supported"]:
-                    hits.append((s, {"kind": "monitor", "endpoint": ep, "method": meta["method"],
-                                     "help": meta["help"], **({"params": meta["params"]} if meta["params"] else {})}))
+                    hits.append(
+                        (
+                            s,
+                            {
+                                "kind": "monitor",
+                                "endpoint": ep,
+                                "method": meta["method"],
+                                "help": meta["help"],
+                                **({"params": meta["params"]} if meta["params"] else {}),
+                            },
+                        )
+                    )
         hits.sort(key=lambda h: (-h[0], h[1]["endpoint"]))
         limit = args.get("limit") or 20
         return {"matches": len(hits), "results": [h for _, h in hits[:limit]]}
@@ -388,7 +430,10 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             f = children.get(args["field"])
             if f is None:
                 close = difflib.get_close_matches(args["field"], children, n=3)
-                raise ValueError(f"No field '{args['field']}' in {endpoint}" + (f"; did you mean {', '.join(close)}?" if close else ""))
+                raise ValueError(
+                    f"No field '{args['field']}' in {endpoint}"
+                    + (f"; did you mean {', '.join(close)}?" if close else "")
+                )
             return {"endpoint": endpoint, "field": args["field"], **_field_summary(f, depth=2)}
         return {
             "endpoint": endpoint,
@@ -420,19 +465,28 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
                 if e.status == 404:
                     raise ValueError(f"Unknown monitor endpoint '{endpoint}'. {NO_INDEX}") from None
                 if e.status == 405:
-                    raise ValueError(f"monitor/{endpoint} isn't a GET endpoint; it acts on the FortiGate, so use "
-                                     "a dedicated tool or fortigate_api deliberately") from None
+                    raise ValueError(
+                        f"monitor/{endpoint} isn't a GET endpoint; it acts on the FortiGate, so use "
+                        "a dedicated tool or fortigate_api deliberately"
+                    ) from None
                 raise
         meta = index.get(endpoint)
         if meta is None:
             close = difflib.get_close_matches(endpoint, index, n=5, cutoff=0.6)
-            raise ValueError(f"Unknown monitor endpoint '{endpoint}'." + (f" Did you mean: {', '.join(close)}?" if close else " Try search_api."))
+            raise ValueError(
+                f"Unknown monitor endpoint '{endpoint}'."
+                + (f" Did you mean: {', '.join(close)}?" if close else " Try search_api.")
+            )
         if meta["method"] != "GET":
-            raise ValueError(f"monitor/{endpoint} is a {meta['method']} endpoint that acts on the FortiGate; "
-                             "use a dedicated tool or fortigate_api deliberately")
+            raise ValueError(
+                f"monitor/{endpoint} is a {meta['method']} endpoint that acts on the FortiGate; "
+                "use a dedicated tool or fortigate_api deliberately"
+            )
         unknown = [p for p in params if meta["params"] and p not in meta["params"]]
         if unknown:
-            raise ValueError(f"monitor/{endpoint} takes {', '.join(meta['params'])}; not {', '.join(unknown)}")
+            raise ValueError(
+                f"monitor/{endpoint} takes {', '.join(meta['params'])}; not {', '.join(unknown)}"
+            )
         return results(await client.get(f"{MONITOR}/{endpoint}", {**v, **params}))
 
     raise ValueError(f"Unknown tool: {name}")

@@ -69,8 +69,11 @@ class License:
             return
         status = self.status(feature) or "unknown"
         where = "the free evaluation license" if self.is_eval else "this FortiGate's contract"
-        service = "a FortiGuard subscription" if feature == "fortiguard" else (
-            f"the FortiGuard {feature.replace('_', ' ')} service")
+        service = (
+            "a FortiGuard subscription"
+            if feature == "fortiguard"
+            else (f"the FortiGuard {feature.replace('_', ' ')} service")
+        )
         raise FortiGateLicenseError(
             f"{what} needs {service}, which {where} doesn't "
             f"include (license status: {status}). Check get_license_features for what is licensed."
@@ -93,13 +96,13 @@ def parse(lic: Any) -> License:
     lic = lic if isinstance(lic, dict) else {}
     vm = lic.get("vm") if isinstance(lic.get("vm"), dict) else {}
     fgd = lic.get("fortiguard") if isinstance(lic.get("fortiguard"), dict) else {}
-    services = {
-        name: _service(lic[key]) for name, key in FEATURES.items() if isinstance(lic.get(key), dict)
-    }
+    services = {name: _service(lic[key]) for name, key in FEATURES.items() if isinstance(lic.get(key), dict)}
     # fortiguard and forticare are connection/contract entries rather than services.
     if fgd:
-        services["fortiguard"] = {"status": "licensed" if fgd.get("supported") else "no_support",
-                                  "connected": fgd.get("connected")}
+        services["fortiguard"] = {
+            "status": "licensed" if fgd.get("supported") else "no_support",
+            "connected": fgd.get("connected"),
+        }
     return License(
         vm_status=vm.get("status"),
         is_eval=vm.get("status") == "vm_eval",
@@ -138,15 +141,29 @@ def features_report(info: License, now: float | None = None) -> dict[str, Any]:
         (licensed if status in ACTIVE else not_licensed).append(name)
         expires = svc.get("expires")
         if status == "expires_soon" or (isinstance(expires, (int, float)) and 0 < expires - now < 30 * 86400):
-            expiring.append({"feature": name, "expires": time.strftime("%Y-%m-%d", time.gmtime(expires))
-                             if isinstance(expires, (int, float)) else None})
+            expiring.append(
+                {
+                    "feature": name,
+                    "expires": time.strftime("%Y-%m-%d", time.gmtime(expires))
+                    if isinstance(expires, (int, float))
+                    else None,
+                }
+            )
         if "version" in svc:
-            signatures[name] = {"version": svc["version"], "age_days": _age_days(svc.get("last_update"), now),
-                                "last_update_result": svc.get("last_update_result_status")}
-    edition = ("FortiGate-VM evaluation (free)" if info.is_eval
-               else "FortiGate-VM (licensed)" if info.is_vm and info.vm_status == "vm_valid"
-               else f"FortiGate-VM ({info.vm_status})" if info.is_vm
-               else "Hardware FortiGate")
+            signatures[name] = {
+                "version": svc["version"],
+                "age_days": _age_days(svc.get("last_update"), now),
+                "last_update_result": svc.get("last_update_result_status"),
+            }
+    edition = (
+        "FortiGate-VM evaluation (free)"
+        if info.is_eval
+        else "FortiGate-VM (licensed)"
+        if info.is_vm and info.vm_status == "vm_valid"
+        else f"FortiGate-VM ({info.vm_status})"
+        if info.is_vm
+        else "Hardware FortiGate"
+    )
     out: dict[str, Any] = {
         "edition": edition,
         "vm_license": info.vm_status,
@@ -158,10 +175,12 @@ def features_report(info: License, now: float | None = None) -> dict[str, Any]:
         "vdoms": info.vdoms,
     }
     if info.is_eval:
-        out["note"] = ("The free evaluation license includes no FortiGuard services: signature databases "
-                       "stay at their factory versions and rating lookups don't run. It also caps the unit "
-                       "at 1 vCPU, 2 GB RAM, 3 interfaces, 3 firewall policies and 3 static routes "
-                       "(get_license_limits).")
+        out["note"] = (
+            "The free evaluation license includes no FortiGuard services: signature databases "
+            "stay at their factory versions and rating lookups don't run. It also caps the unit "
+            "at 1 vCPU, 2 GB RAM, 3 interfaces, 3 firewall policies and 3 static routes "
+            "(get_license_limits)."
+        )
     elif info.fortiguard_connected is False:
         out["note"] = "Licensed, but not connected to FortiGuard, so updates and lookups are failing."
     return out

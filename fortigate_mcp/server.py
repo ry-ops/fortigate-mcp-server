@@ -58,7 +58,21 @@ from .tools import (
 
 # --- Build unified tool registry ---
 
-MODULES = [system, fortiguard, firewall, nat, appctrl, profiles, security, traffic, logs, network, dns_dhcp, config, raw]
+MODULES = [
+    system,
+    fortiguard,
+    firewall,
+    nat,
+    appctrl,
+    profiles,
+    security,
+    traffic,
+    logs,
+    network,
+    dns_dhcp,
+    config,
+    raw,
+]
 # Optional integrations: only offered when configured.
 if kube_integration.enabled():
     MODULES.append(k8s)
@@ -86,7 +100,9 @@ SCHEMAS = {t.name: t.input_schema for t in ALL_TOOLS}
 
 
 def _text(payload: Any, error: bool = False) -> CallToolResult:
-    return CallToolResult(content=[TextContent(type="text", text=json.dumps(payload, indent=2))], is_error=error)
+    return CallToolResult(
+        content=[TextContent(type="text", text=json.dumps(payload, indent=2))], is_error=error
+    )
 
 
 async def list_tools(ctx: ServerRequestContext, params: PaginatedRequestParams | None) -> ListToolsResult:
@@ -117,7 +133,9 @@ async def main() -> None:
 
     print("=" * 60, file=sys.stderr)
     print("FortiGate MCP Server", file=sys.stderr)
-    mode = "read-only: writes are refused" if FORTIGATE_READ_ONLY else "read-write: FORTIGATE_READ_ONLY is off"
+    mode = (
+        "read-only: writes are refused" if FORTIGATE_READ_ONLY else "read-write: FORTIGATE_READ_ONLY is off"
+    )
     print(f"Tools: {len(ALL_TOOLS)}  ({mode})", file=sys.stderr)
     print("=" * 60, file=sys.stderr)
 

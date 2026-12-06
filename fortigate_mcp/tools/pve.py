@@ -35,14 +35,24 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         leases = results(await client.get("/api/v2/monitor/system/dhcp", v))
         for lease in leases if isinstance(leases, list) else []:
             mac = (lease.get("mac") or "").lower()
-            clients[mac] = {"ip": lease.get("ip"), "mac": mac, "interface": lease.get("interface"),
-                            "dhcp_hostname": lease.get("hostname"), "reserved": lease.get("reserved"),
-                            "source": "dhcp"}
+            clients[mac] = {
+                "ip": lease.get("ip"),
+                "mac": mac,
+                "interface": lease.get("interface"),
+                "dhcp_hostname": lease.get("hostname"),
+                "reserved": lease.get("reserved"),
+                "source": "dhcp",
+            }
         arp = results(await client.get("/api/v2/monitor/network/arp", v))
         for a in arp if isinstance(arp, list) else []:
             mac = (a.get("mac") or "").lower()
             if mac and mac not in clients:
-                clients[mac] = {"ip": a.get("ip"), "mac": mac, "interface": a.get("interface"), "source": "arp"}
+                clients[mac] = {
+                    "ip": a.get("ip"),
+                    "mac": mac,
+                    "interface": a.get("interface"),
+                    "source": "arp",
+                }
         out = []
         for c in clients.values():
             if args.get("interface") and c.get("interface") != args["interface"]:
