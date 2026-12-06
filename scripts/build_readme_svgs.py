@@ -662,11 +662,12 @@ def social_preview() -> str:
     ]
     cx, chip_svg = 96, []
     for c in chips:
-        cw = 34 + sum(12.2 if ch.isupper() else 5.2 if ch == " " else 8.6 for ch in c)
+        # Rounded: sum() of floats differs in the last digit between Python versions.
+        cw = round(34 + sum(12.2 if ch.isupper() else 5.2 if ch == " " else 8.6 for ch in c))
         if cx + cw > w - 96:
             break
         chip_svg.append(
-            f'<rect x="{cx}" y="470" width="{cw:.0f}" height="44" rx="22" fill="{CARD}" stroke="{EDGE}"/>'
+            f'<rect x="{cx}" y="470" width="{cw}" height="44" rx="22" fill="{CARD}" stroke="{EDGE}"/>'
             f'<text x="{cx + cw / 2:.0f}" y="499" text-anchor="middle" class="sans" font-size="18" fill="{TEXT}">{c}</text>'
         )
         cx += cw + 14
