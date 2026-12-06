@@ -12,6 +12,7 @@ from fortigate_mcp import server
 def rec(monkeypatch, fgt):
     c, rec = fgt
     monkeypatch.setattr(server, "fortigate", c)
+    monkeypatch.setitem(server.CLIENTS, server.DEFAULT_DEVICE, c)
     return rec
 
 

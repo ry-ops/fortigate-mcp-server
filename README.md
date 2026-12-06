@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 179 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 180 MCP tools" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
@@ -178,7 +178,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 <!-- TOOLS:START -->
 
-**179 tools** in 22 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
+**180 tools** in 23 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
 
 <details><summary><b>System, license and interfaces</b> · 18</summary>
 
@@ -453,6 +453,14 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
+<details><summary><b>Devices: the FortiGates this server manages (FORTIGATE_DEVICES)</b> · 1</summary>
+
+| Tool | What it does |
+|---|---|
+| `list_devices` | The FortiGates this server manages: name, address, VDOM, auth method, whether it is read-only and which is the default for the device argument. check=true also asks each one for its hostname and firmware. |
+
+</details>
+
 <details><summary><b>DNS and DHCP</b> · 15</summary>
 
 | Tool | What it does |
@@ -532,6 +540,26 @@ And **prompts** for the common workflows: `harden_fortigate`, `check_advisory` (
 
 The audits, `policy_lookup` and `get_system_status` declare an output schema, and every tool result also comes back as `structuredContent` (lists wrapped as `{"results": [...]}`).
 
+## Several FortiGates
+
+One server can manage several FortiGates, for example an HA pair's management addresses or a lab beside production. List them in a file and point `FORTIGATE_DEVICES` at it:
+
+```yaml
+default: lab
+devices:
+  lab:
+    host: 192.168.150.1
+    token_env: FGT_LAB_TOKEN          # read the token from this environment variable
+    verify_ssl: ~/.config/fgt-lab-ca.pem
+  prod:
+    host: fgt.example.com
+    token_env: FGT_PROD_TOKEN
+    vdom: root
+    read_only: true                   # writes to prod are refused, whatever the client asks
+```
+
+Every tool then takes an optional `device` argument (the default device when left out), and `list_devices` shows them; `check=true` asks each for its hostname and firmware. Each device has its own read-only switch; `FORTIGATE_READ_ONLY=true` still makes them all read-only, and write tools are hidden only when no device can be written to. Settings: `host`, `port`, `token_env` or `token`, `username` with `password_env` or `password`, `vdom`, `verify_ssl`, `read_only`. A file that holds a token or password inline must be `chmod 600`. Resources read the default device.
+
 ## Running over HTTP
 
 stdio is the default and the right choice when Claude and the server run on the same machine. To run the server next to the firewall instead, use Streamable HTTP:
@@ -589,7 +617,8 @@ Things this server handles because they bit us on a real FortiGate-VM:
 | `FORTIGATE_VERIFY_SSL` | `true` | Verify the TLS certificate: `true`, `false` (warns at startup) or the path to a CA bundle |
 | `FORTIGATE_READ_ONLY` | `false` | Refuse every POST/PUT/DELETE before it reaches the FortiGate. Takes `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value stops the server at startup |
 | `FORTIGATE_TIMEOUT` | `30` | Request timeout in seconds |
-| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `infrastructure`, `identity`, `admin`, `connectivity`, `protection`, `lifecycle`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `devices`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `infrastructure`, `identity`, `admin`, `connectivity`, `protection`, `lifecycle`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_DEVICES` | — | YAML or JSON file listing several FortiGates; every tool then takes a `device` argument (see below). Replaces `FORTIGATE_HOST` and the auth variables |
 | `FORTIGATE_MCP_TRANSPORT` | `stdio` | `http` serves MCP over Streamable HTTP instead (see below) |
 | `FORTIGATE_MCP_HTTP_TOKEN` | — | Bearer token every HTTP request must carry; 32+ characters, required for `http` |
 | `FORTIGATE_MCP_HOST` / `FORTIGATE_MCP_PORT` | `127.0.0.1` / `8765` | Where the HTTP transport listens |

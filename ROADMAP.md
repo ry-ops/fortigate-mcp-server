@@ -25,12 +25,10 @@ client can hold in context. So the aim is:
 
 Everything in the 2026-12-05 review except the items below has shipped (see **Done**).
 
-1. **Multiple FortiGates** (improvement 7). Needs a design: a `device` argument on every tool,
-   per-device read-only switches and caches, and how the audits report across devices.
-2. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works.
-3. **PyPI publishing** (part of improvement 14), so `uvx fortigate-mcp-server` works without the
+1. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works.
+2. **PyPI publishing** (part of improvement 14), so `uvx fortigate-mcp-server` works without the
    git URL. Needs a PyPI project and trusted-publisher setup by the owner.
-4. **HA failover.** FortiOS 7.6 has no REST endpoint for it (`execute ha failover set` is CLI
+3. **HA failover.** FortiOS 7.6 has no REST endpoint for it (`execute ha failover set` is CLI
    only); `get_ha_sync_status` covers the read side.
 
 ---
@@ -214,4 +212,5 @@ All in the next release (after v1.1.3). PRs are stacked; merge in order.
 | #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
 | #18 | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
 | #21 | Improvement 8: Streamable HTTP transport with a bearer token, loopback by default |
+| next | Improvement 7: several FortiGates (`FORTIGATE_DEVICES`, a `device` argument on every tool, per-device read-only) |
 | #20 | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |

@@ -153,7 +153,6 @@ async def test_delete_port_forward_detaches(fgt):
 
 async def test_top_traffic_resolves_app_names(fgt):
     c, rec = fgt
-    traffic._app_names.clear()
     rec.respond(
         "GET",
         "/api/v2/monitor/fortiview/realtime-statistics",

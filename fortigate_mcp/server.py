@@ -15,6 +15,8 @@ Configuration (environment variables):
     FORTIGATE_BACKUP_DIR  Directory backup_config writes to (default: the working directory)
     FORTIGATE_TOOLSETS    Comma-separated toolsets to offer, e.g. firewall,nat,logs (default: all)
     FORTIGATE_MCP_TRANSPORT  stdio (default) or http (Streamable HTTP; see fortigate_mcp/http.py)
+    FORTIGATE_DEVICES     YAML/JSON file listing several FortiGates (see fortigate_mcp/devices.py);
+                          every tool then takes a device argument
 """
 
 from __future__ import annotations
@@ -41,10 +43,11 @@ from mcp.types import (
     TextContent,
 )
 
-from . import __version__, extras, registry
+from . import __version__, devices, extras, registry
 from . import http as http_transport
 from .client import FORTIGATE_READ_ONLY, FortiGateClient, _validate_config
 from .integrations import pve as pve_integration
+from .tools import devices as device_tools
 from .tools import k8s
 
 # --- Build unified tool registry ---
@@ -54,11 +57,22 @@ try:
     _TOOLSETS_ERROR = ""
 except ValueError as e:
     TOOLSETS, _TOOLSETS_ERROR = [], str(e)
-ALL_TOOLS, TOOL_MODULE, HIDDEN_TOOLS = registry.build(FORTIGATE_READ_ONLY, TOOLSETS)
+try:
+    CLIENTS, DEFAULT_DEVICE, MULTI_DEVICE = devices.clients_from_env()
+    _DEVICES_ERROR = ""
+except ValueError as e:
+    CLIENTS, DEFAULT_DEVICE, MULTI_DEVICE = {"default": FortiGateClient()}, "default", False
+    _DEVICES_ERROR = str(e)
+# Write-only tools are hidden only when no device can be written to.
+ALL_READ_ONLY = FORTIGATE_READ_ONLY or all(c.read_only for c in CLIENTS.values())
+ALL_TOOLS, TOOL_MODULE, HIDDEN_TOOLS = registry.build(
+    ALL_READ_ONLY, TOOLSETS, list(CLIENTS) if MULTI_DEVICE else None, DEFAULT_DEVICE
+)
+device_tools.CLIENTS, device_tools.DEFAULT = CLIENTS, DEFAULT_DEVICE
 
 # --- MCP server setup ---
 
-fortigate = FortiGateClient()
+fortigate = CLIENTS[DEFAULT_DEVICE]  # resources read the default device
 SCHEMAS = {t.name: t.input_schema for t in ALL_TOOLS}
 
 
@@ -90,7 +104,11 @@ async def call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) ->
             jsonschema.validate(arguments, SCHEMAS[name])
         except jsonschema.ValidationError as e:
             raise ValueError(f"Input validation error: {e.message}") from None
-        return _text(await mod.handle(name, arguments, fortigate))
+        arguments = dict(arguments)
+        client = CLIENTS[arguments.pop("device", None) or DEFAULT_DEVICE]
+        if client.read_only and registry.kind(name, SCHEMAS[name]) == "write":
+            raise PermissionError(f"Read-only mode ({client._read_only_source()}): {name} only writes")
+        return _text(await mod.handle(name, arguments, client))
     except Exception as e:
         return _text({"error": str(e), "tool": name}, error=True)
 
@@ -127,9 +145,10 @@ app = Server(
 
 async def main() -> None:
     _validate_config()
-    if _TOOLSETS_ERROR:
-        print(f"Error: {_TOOLSETS_ERROR}", file=sys.stderr)
-        sys.exit(1)
+    for error in (_TOOLSETS_ERROR, _DEVICES_ERROR):
+        if error:
+            print(f"Error: {error}", file=sys.stderr)
+            sys.exit(1)
     try:
         transport = http_transport.transport()
         http_settings = http_transport.settings_from_env() if transport == "http" else None
@@ -139,10 +158,22 @@ async def main() -> None:
 
     print("=" * 60, file=sys.stderr)
     print("FortiGate MCP Server", file=sys.stderr)
-    mode = (
-        "read-only: writes are refused" if FORTIGATE_READ_ONLY else "read-write: FORTIGATE_READ_ONLY is off"
-    )
+    if FORTIGATE_READ_ONLY:
+        mode = "read-only: writes are refused"
+    elif ALL_READ_ONLY:
+        mode = "read-only: every device is read_only"
+    else:
+        mode = "read-write: FORTIGATE_READ_ONLY is off"
     print(f"Tools: {len(ALL_TOOLS)}  ({mode})", file=sys.stderr)
+    if MULTI_DEVICE:
+        for n, c in CLIENTS.items():
+            flags = ", ".join(
+                f for f in ("default" if n == DEFAULT_DEVICE else "", "read-only" if c.read_only else "") if f
+            )
+            print(
+                f"  Device {n}: {c.host}:{c.port} vdom {c.vdom}" + (f" ({flags})" if flags else ""),
+                file=sys.stderr,
+            )
     if HIDDEN_TOOLS:
         print(f"  {len(HIDDEN_TOOLS)} write-only tools hidden in read-only mode", file=sys.stderr)
     if len(TOOLSETS) < len(registry.TOOLSETS):
@@ -151,7 +182,14 @@ async def main() -> None:
 
     # Close the HTTP client in this event loop: its connections are bound to it.
     try:
-        await fortigate.authenticate()
+        for n, c in CLIENTS.items():
+            try:
+                await c.authenticate()
+            except Exception as e:
+                if not MULTI_DEVICE:
+                    raise
+                # One unreachable FortiGate shouldn't take the others down; its calls will fail.
+                print(f"! Device {n}: login failed: {e}", file=sys.stderr)
 
         print(f"✓ Ready — {len(ALL_TOOLS)} tools available", file=sys.stderr)
         print("=" * 60, file=sys.stderr)
@@ -172,7 +210,8 @@ async def main() -> None:
                 app.create_initialization_options(),
             )
     finally:
-        await fortigate.close()
+        for c in CLIENTS.values():
+            await c.close()
         await k8s.aclose()
         await pve_integration.aclose()
 

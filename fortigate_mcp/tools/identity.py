@@ -6,7 +6,6 @@ from __future__ import annotations
 import ipaddress
 from typing import Any
 
-from .. import client as client_mod
 from ..client import FortiGateClient
 from ._common import (
     BOOL,
@@ -147,9 +146,9 @@ TOOLS = [
 
 
 async def _mgmt_interfaces(client: FortiGateClient, v: dict[str, Any]) -> list[str]:
-    """Interfaces whose address is FORTIGATE_HOST: the path this server takes to the FortiGate."""
+    """Interfaces whose address is the client's host: the path this server takes to the FortiGate."""
     try:
-        host = ipaddress.ip_address(client_mod.FORTIGATE_HOST)
+        host = ipaddress.ip_address(client.host)
     except ValueError:
         return []  # a hostname: the interface can't be told without resolving it
     ifaces = results(await client.get("/api/v2/cmdb/system/interface", {**v, "format": "name|ip"}))

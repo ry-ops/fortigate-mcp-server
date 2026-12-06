@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Several FortiGates from one server: `FORTIGATE_DEVICES` names a YAML/JSON file of devices
+  (host, token or session credentials from environment variables, VDOM, TLS verification,
+  read-only). Every tool then takes an optional `device` argument, and `list_devices` shows them
+  (`check=true` contacts each). Each device has its own read-only switch under the global
+  `FORTIGATE_READ_ONLY` floor; inline secrets need a `chmod 600` file. Without the variable nothing
+  changes.
+
+### Added
 - Streamable HTTP transport (`FORTIGATE_MCP_TRANSPORT=http`) beside stdio. Every request needs the
   bearer token in `FORTIGATE_MCP_HTTP_TOKEN` (32+ characters, compared in constant time). It
   listens on loopback by default and refuses a non-loopback address over plain HTTP unless TLS is
