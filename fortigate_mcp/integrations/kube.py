@@ -10,6 +10,7 @@ import base64
 import os
 import re
 import ssl
+import sys
 import tempfile
 from typing import Any
 
@@ -58,6 +59,12 @@ class KubeClient:
         headers: dict[str, str] = {}
 
         if cluster.get("insecure-skip-tls-verify"):
+            print(
+                f"! kubeconfig cluster {ctx['cluster']!r} sets insecure-skip-tls-verify: the Kubernetes "
+                "API certificate is not verified; anyone on the network path can read or alter this "
+                "traffic, including the credentials",
+                file=sys.stderr,
+            )
             sslctx: ssl.SSLContext | bool = False
         else:
             ca = _pem(cluster.get("certificate-authority-data"), cluster.get("certificate-authority"))

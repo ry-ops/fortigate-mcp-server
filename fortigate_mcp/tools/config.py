@@ -10,6 +10,7 @@ them, and validate writes before anything reaches the device.
 from __future__ import annotations
 
 import difflib
+import time
 from typing import Any
 
 from ..client import FortiGateAPIError, FortiGateClient
@@ -30,6 +31,8 @@ from ._common import (
 
 CMDB, MONITOR = "/api/v2/cmdb", "/api/v2/monitor"
 SECRET = "<set>"
+# Schemas change only with firmware; re-read them hourly so an upgrade mid-session is noticed.
+SCHEMA_TTL = 3600.0
 # FortiOS 7.6.7 answers 403 to the root schema listings (/api/v2/cmdb/?action=schema,
 # /api/v2/monitor/?action=schema) for a read-only REST API admin profile, while it still serves
 # each endpoint's own schema. The tools fall back to that.
@@ -145,8 +148,19 @@ async def _root_schema(client: FortiGateClient, path: str, v: dict[str, Any]) ->
         raise
 
 
+def _expire(client: FortiGateClient) -> None:
+    """Drop cached schemas after SCHEMA_TTL, so a firmware upgrade mid-session is picked up."""
+    now = time.monotonic()
+    loaded = client.__dict__.get("_schema_loaded")
+    if loaded is None or now - loaded > SCHEMA_TTL:
+        for attr in ("_cmdb_index", "_monitor_index", "_endpoint_schemas"):
+            client.__dict__.pop(attr, None)
+        client.__dict__["_schema_loaded"] = now
+
+
 async def _cmdb_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
     """Every cmdb endpoint, or None when the profile can't list them."""
+    _expire(client)
     if hasattr(client, "_cmdb_index"):
         return client._cmdb_index  # type: ignore[attr-defined]
     raw = await _root_schema(client, f"{CMDB}/", v)
@@ -168,6 +182,7 @@ async def _cmdb_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, d
 
 async def _monitor_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
     """Every monitor endpoint with its method and parameters, or None when the profile can't list them."""
+    _expire(client)
     if hasattr(client, "_monitor_index"):
         return client._monitor_index  # type: ignore[attr-defined]
     resp = await _root_schema(client, f"{MONITOR}/", v)
@@ -189,6 +204,7 @@ async def _monitor_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str
 
 
 async def _schema(client: FortiGateClient, v: dict[str, Any], endpoint: str) -> dict[str, Any]:
+    _expire(client)
     cache = client.__dict__.setdefault("_endpoint_schemas", {})
     if endpoint not in cache:
         index = await _cmdb_index(client, v)

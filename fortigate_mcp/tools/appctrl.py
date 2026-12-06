@@ -165,6 +165,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
         if not args.get("applications") and not args.get("categories"):
             raise ValueError("Give applications and/or categories")
+        position = args.get("position", "top")
+        if position not in ("top", "bottom"):
+            raise ValueError("position must be top or bottom")
         cats = await _categories(client, v)
         cat_ids = [_category_id(c, cats) for c in args.get("categories") or []]
         app_ids = [await _app_id(client, a, v) for a in args.get("applications") or []]
@@ -181,9 +184,6 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         base = f"{APP_LIST}/{mkey(args['profile'])}/entries"
         out = write_result(await client.post(base, entry, v))
         out["rule_id"] = rule_id
-        position = args.get("position", "top")
-        if position not in ("top", "bottom"):
-            raise ValueError("position must be top or bottom")
         if position == "top" and existing:
             # Ordered cmdb tables support action=move; put the rule before the current first rule.
             await client.put(f"{base}/{rule_id}", None, {**v, "action": "move", "before": existing[0]["id"]})
