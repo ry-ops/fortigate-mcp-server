@@ -12,6 +12,7 @@ Configuration (environment variables):
     FORTIGATE_VERIFY_SSL  Verify the TLS certificate: true (default), false, or a CA bundle path
     FORTIGATE_READ_ONLY   Block all writes (POST/PUT/DELETE); GET only (default: false)
     FORTIGATE_TIMEOUT     Request timeout in seconds (default: 30)
+    FORTIGATE_BACKUP_DIR  Directory backup_config writes to (default: the working directory)
 """
 
 from __future__ import annotations
@@ -116,7 +117,8 @@ async def main() -> None:
 
     print("=" * 60, file=sys.stderr)
     print("FortiGate MCP Server", file=sys.stderr)
-    print(f"Tools: {len(ALL_TOOLS)}" + ("  (read-only)" if FORTIGATE_READ_ONLY else ""), file=sys.stderr)
+    mode = "read-only: writes are refused" if FORTIGATE_READ_ONLY else "read-write: FORTIGATE_READ_ONLY is off"
+    print(f"Tools: {len(ALL_TOOLS)}  ({mode})", file=sys.stderr)
     print("=" * 60, file=sys.stderr)
 
     # Close the HTTP client in this event loop: its connections are bound to it.

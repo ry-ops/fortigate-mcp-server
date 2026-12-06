@@ -106,10 +106,34 @@ async def test_backup_allowed_in_read_only_and_written_to_file(monkeypatch, fgt,
     monkeypatch.setattr(client_mod, "FORTIGATE_READ_ONLY", True)
     conf = '#config-version=FGVMK6-7.6.7\nconfig system global\n    set alias "x"\n    set hostname "fgt-lab"\nend\n'
     rec.responses[("POST", "/api/v2/monitor/system/config/backup")] = __import__("httpx").Response(200, text=conf)
-    out = await system.handle("backup_config", {"output_path": str(tmp_path / "b.conf")}, c)
+    monkeypatch.setenv("FORTIGATE_BACKUP_DIR", str(tmp_path))
+    out = await system.handle("backup_config", {"filename": "b.conf"}, c)
     assert (tmp_path / "b.conf").read_text() == conf
+    assert (tmp_path / "b.conf").stat().st_mode & 0o777 == 0o600
     assert out["bytes"] == len(conf) and out["config_version"].startswith("#config-version")
+    assert out["path"] == str((tmp_path / "b.conf").resolve())
     assert rec.body() == {"destination": "file", "scope": "global"}
+
+
+async def test_backup_never_overwrites_or_leaves_the_backup_dir(monkeypatch, fgt, tmp_path):
+    from fortigate_mcp.tools import system
+
+    c, rec = fgt
+    rec.responses[("POST", "/api/v2/monitor/system/config/backup")] = __import__("httpx").Response(
+        200, text='#config-version=FGVMK6-7.6.7\nconfig system global\nend\n')
+    monkeypatch.setenv("FORTIGATE_BACKUP_DIR", str(tmp_path))
+    existing = tmp_path / "b.conf"
+    existing.write_text("keep me")
+    existing.chmod(0o644)
+    with pytest.raises(ValueError, match="already exists"):
+        await system.handle("backup_config", {"filename": "b.conf"}, c)
+    assert existing.read_text() == "keep me"
+    await system.handle("backup_config", {"filename": "b.conf", "overwrite": True}, c)
+    assert existing.read_text().startswith("#config-version") and existing.stat().st_mode & 0o777 == 0o600
+    for bad in ("../escape.conf", "/etc/x.conf", "sub/x.conf"):
+        with pytest.raises(ValueError, match="plain file name"):
+            await system.handle("backup_config", {"filename": bad}, c)
+    assert not (tmp_path.parent / "escape.conf").exists()
 
 
 async def test_resource_usage_keeps_current_values(fgt):

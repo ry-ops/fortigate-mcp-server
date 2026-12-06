@@ -24,6 +24,7 @@ from ._common import (
 
 VIP = "/api/v2/cmdb/firewall/vip"
 POLICY = "/api/v2/cmdb/firewall/policy"
+VIPGRP = "/api/v2/cmdb/firewall/vipgrp"
 
 TOOLS = [
     {
@@ -86,7 +87,7 @@ async def _policies_using(client: FortiGateClient, vip: str, v: dict[str, Any]) 
 
 async def _vip_names(client: FortiGateClient, v: dict[str, Any]) -> set[str]:
     found: set[str] = set()
-    for path in (VIP, "/api/v2/cmdb/firewall/vipgrp"):
+    for path in (VIP, VIPGRP):
         items = results(await client.get(path, {**v, "format": "name"}))
         if isinstance(items, list):
             found |= {i["name"] for i in items}
@@ -197,19 +198,47 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
                 f"VIP {args['name']!r} is used by policies {[p['policyid'] for p in users]}; "
                 "set detach=true to remove it from them first"
             )
-        detached = []
+        groups = results(await client.get(VIPGRP, {**v, "format": "name|member"}))
+        in_groups = [g["name"] for g in groups if any(m.get("name") == args["name"] for m in g.get("member") or [])] \
+            if isinstance(groups, list) else []
+        if in_groups:
+            raise ValueError(
+                f"VIP {args['name']!r} is a member of VIP group(s) {in_groups}; remove it from them "
+                "first (policies using a group keep forwarding through it)"
+            )
+        # Check every policy before changing any, so a refusal leaves nothing half-done.
+        plan = []
         for p in users:
-            remaining = [d["name"] for d in p.get("dstaddr") or [] if d.get("name") != args["name"]]
+            original = [d["name"] for d in p.get("dstaddr") or []]
+            remaining = [d for d in original if d != args["name"]]
             if not remaining:
                 raise ValueError(
                     f"Policy {p['policyid']} would be left with no destination; give it another "
                     "destination or delete the policy first"
                 )
-            await client.put(f"{POLICY}/{p['policyid']}", {"dstaddr": names(remaining)}, v)
-            detached.append(p["policyid"])
-        out = write_result(await client.delete(f"{VIP}/{mkey(args['name'])}", v))
+            plan.append((p["policyid"], original, remaining))
+        detached: list[tuple[Any, list[str]]] = []
+        try:
+            for policyid, original, remaining in plan:
+                await client.put(f"{POLICY}/{policyid}", {"dstaddr": names(remaining)}, v)
+                detached.append((policyid, original))
+            out = write_result(await client.delete(f"{VIP}/{mkey(args['name'])}", v))
+        except Exception as e:
+            # Put the VIP back on the policies already changed, newest first.
+            stuck = []
+            for policyid, original in reversed(detached):
+                try:
+                    await client.put(f"{POLICY}/{policyid}", {"dstaddr": names(original)}, v)
+                except Exception:
+                    stuck.append(policyid)
+            if stuck:
+                raise RuntimeError(
+                    f"{e}. Rolling back also failed: policies {stuck} no longer list {args['name']!r} "
+                    "as a destination; add it back by hand"
+                ) from e
+            raise
         if detached:
-            out["detached_from_policies"] = detached
+            out["detached_from_policies"] = [policyid for policyid, _ in detached]
         return out
 
     raise ValueError(f"Unknown tool: {name}")
