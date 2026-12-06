@@ -64,3 +64,4 @@ ignore = ["E501", "E731"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["live: runs against a real FortiGate (set FORTIGATE_LIVE=1)"]

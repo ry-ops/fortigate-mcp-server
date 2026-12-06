@@ -1,0 +1,77 @@
+"""Every read tool against a real FortiGate. Opt-in and read-only.
+
+Run with a FortiGate from the environment, in read-only mode:
+
+    FORTIGATE_LIVE=1 FORTIGATE_READ_ONLY=true FORTIGATE_HOST=... FORTIGATE_API_TOKEN=... \
+        uv run pytest -m live -v
+
+Last passed: FortiOS 7.6.7 build 3704, FortiGate-VM64-KVM on the evaluation license, read-only
+REST API profile (2026-12-05).
+"""
+
+import os
+
+import jsonschema
+import pytest
+
+from fortigate_mcp import client as client_mod
+from fortigate_mcp import registry
+from fortigate_mcp.client import FortiGateClient
+
+pytestmark = [
+    pytest.mark.live,
+    pytest.mark.skipif(
+        os.getenv("FORTIGATE_LIVE") != "1", reason="set FORTIGATE_LIVE=1 to run against a FortiGate"
+    ),
+]
+
+# Arguments for read tools that need some; the rest run with {}.
+ARGS = {
+    "get_address": {"name": "all"},
+    "get_interface": {"name": "port1"},
+    "describe_config": {"endpoint": "router/bgp", "field": "as"},
+    "get_config": {"endpoint": "system/global"},
+    "get_monitor": {"endpoint": "router/ipv4"},
+    "search_api": {"query": "bgp"},
+    "search_applications": {"query": "youtube"},
+    "get_logs": {"log_type": "event/system", "rows": 1},
+    "audit_admin_access": {"check_hashes": False},
+    "audit_hardening": {"check_hashes": False},
+}
+# Answers that are correct for the unit's license or the token's profile, not failures.
+EXPECTED_REFUSALS = ("isn't allowed to list", "needs a FortiGuard", "not licensed", "evaluation license")
+
+READ_TOOLS = [
+    (t["name"], mod, t["inputSchema"])
+    for ts, mod in registry.TOOLSETS.items()
+    if ts not in registry.OPTIONAL
+    for t in mod.TOOLS
+    if registry.kind(t["name"], t["inputSchema"]) == "read"
+]
+
+
+@pytest.fixture
+async def fgt_live():
+    assert client_mod.FORTIGATE_READ_ONLY, "the live suite only runs with FORTIGATE_READ_ONLY=true"
+    c = FortiGateClient()
+    await c.authenticate()
+    yield c
+    await c.close()
+
+
+@pytest.mark.parametrize(("name", "mod", "schema"), READ_TOOLS, ids=[t[0] for t in READ_TOOLS])
+async def test_read_tool(fgt_live, name, mod, schema):
+    args = ARGS.get(name, {})
+    if name == "get_firewall_policy":
+        policies = await fgt_live.get("/api/v2/cmdb/firewall/policy", {"format": "policyid"})
+        if not policies.get("results"):
+            pytest.skip("no firewall policies")
+        args = {"policyid": policies["results"][0]["policyid"]}
+    jsonschema.validate(args, schema)
+    try:
+        out = await mod.handle(name, args, fgt_live)
+    except ValueError as e:
+        if any(s in str(e) for s in EXPECTED_REFUSALS):
+            pytest.skip(str(e))
+        raise
+    assert out is not None

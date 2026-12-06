@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import ssl
 import sys
@@ -72,6 +73,9 @@ except ValueError as e:
     # Fail closed: an unreadable value must never leave writes on. _validate_config refuses to start.
     FORTIGATE_READ_ONLY = True
     _READ_ONLY_ERROR = str(e)
+# Waits before each GET retry; the attempt after the last delay is final.
+RETRY_DELAYS: tuple[float, ...] = (0.5, 1.0, 2.0)
+RETRY_STATUSES = (429, 503)
 FORTIGATE_TIMEOUT = float(os.getenv("FORTIGATE_TIMEOUT", "30"))
 
 
@@ -177,7 +181,7 @@ class FortiGateClient:
         query.setdefault("vdom", vdom or FORTIGATE_VDOM)
         url = f"{self.base_url}{path}"
 
-        response = await self._send(method, url, query, body)
+        response = await self._send_with_retry(method, url, query, body)
         if response.status_code == 401 and self.session_auth:
             # Session expired (FortiOS idle timeout): log in again once and retry.
             await self._session_login()
@@ -187,6 +191,25 @@ class FortiGateClient:
         if response.status_code >= 400:
             raise FortiGateAPIError(method, path, response.status_code, data)
         return data
+
+    async def _send_with_retry(
+        self, method: str, url: str, query: dict[str, Any], body: Any | None
+    ) -> httpx.Response:
+        """Send, retrying GETs on connection errors, 429 and 503 (FortiOS answers 503 while busy).
+
+        Writes are never retried: a write whose response was lost may already have been applied.
+        """
+        attempts = RETRY_DELAYS if method == "GET" else ()
+        for delay in attempts:
+            try:
+                response = await self._send(method, url, query, body)
+            except httpx.TransportError:
+                await asyncio.sleep(delay)
+                continue
+            if response.status_code not in RETRY_STATUSES:
+                return response
+            await asyncio.sleep(_retry_after(response, delay))
+        return await self._send(method, url, query, body)
 
     async def _send(self, method: str, url: str, query: dict[str, Any], body: Any | None) -> httpx.Response:
         return await self.client.request(method, url, params=query, json=body, headers=self._headers(method))
@@ -212,6 +235,13 @@ class FortiGateClient:
             except httpx.HTTPError:
                 pass
         await self.client.aclose()
+
+
+def _retry_after(response: httpx.Response, default: float) -> float:
+    try:
+        return min(float(response.headers.get("Retry-After", default)), 10.0)
+    except ValueError:
+        return default
 
 
 def _json(response: httpx.Response) -> Any:

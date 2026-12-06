@@ -7,6 +7,7 @@ made, so an API token with the PVEAuditor role is enough.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 import time
@@ -62,11 +63,21 @@ class ProxmoxLookup:
         if self._by_mac and time.monotonic() - self._loaded < CACHE_SECONDS:
             return self._by_mac
         found: dict[str, dict[str, Any]] = {}
-        for res in await self._get("/cluster/resources?type=vm") or []:
+        guests = [
+            r for r in await self._get("/cluster/resources?type=vm") or [] if r.get("type") in ("qemu", "lxc")
+        ]
+        limit = asyncio.Semaphore(8)
+
+        async def config(res: dict[str, Any]) -> dict[str, Any]:
+            async with limit:
+                return (
+                    await self._get(f"/nodes/{res.get('node')}/{res.get('type')}/{res.get('vmid')}/config")
+                    or {}
+                )
+
+        configs = await asyncio.gather(*(config(r) for r in guests))
+        for res, cfg in zip(guests, configs, strict=True):
             kind, node, vmid = res.get("type"), res.get("node"), res.get("vmid")
-            if kind not in ("qemu", "lxc"):
-                continue
-            cfg = await self._get(f"/nodes/{node}/{kind}/{vmid}/config") or {}
             for key, val in cfg.items():
                 if re.fullmatch(r"net\d+", key) and isinstance(val, str):
                     nic = _nic(val)
