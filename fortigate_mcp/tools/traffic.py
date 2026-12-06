@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from ..client import FortiGateClient
@@ -59,7 +60,7 @@ async def app_names(client: FortiGateClient, ids: set[int], v: dict[str, Any]) -
 
 def _filter(value: Any) -> str:
     # FortiView filters take a JSON-ish {"value": ...} object per field.
-    return f'{{"value":"{value}"}}'
+    return json.dumps({"value": str(value)}, separators=(",", ":"))
 
 
 async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> Any:

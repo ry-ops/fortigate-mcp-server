@@ -285,12 +285,29 @@ TOOLS = [
 ]
 
 
-def _address_body(args: dict[str, Any]) -> dict[str, Any]:
+def _address_body(args: dict[str, Any], create: bool = False) -> dict[str, Any]:
+    kinds = [
+        k
+        for k, given in (
+            ("subnet", args.get("subnet")),
+            ("range", args.get("start_ip") or args.get("end_ip")),
+            ("fqdn", args.get("fqdn")),
+        )
+        if given
+    ]
+    if len(kinds) > 1:
+        raise ValueError(f"Give one of subnet, start_ip/end_ip or fqdn, not {' and '.join(kinds)}")
+    if create and kinds == ["range"] and not (args.get("start_ip") and args.get("end_ip")):
+        raise ValueError("A range needs both start_ip and end_ip")
     data = body(args, {"name": "name", "comment": "comment", "fqdn": "fqdn"})
+    # Setting type with the value lets an update turn one kind of address into another.
     if args.get("subnet"):
-        data["subnet"] = subnet(args["subnet"])
-    if args.get("start_ip") or args.get("end_ip"):
-        data.update({"type": "iprange", "start-ip": args.get("start_ip"), "end-ip": args.get("end_ip")})
+        data.update({"type": "ipmask", "subnet": subnet(args["subnet"])})
+    if kinds == ["range"]:
+        data["type"] = "iprange"
+        for arg, attr in (("start_ip", "start-ip"), ("end_ip", "end-ip")):
+            if args.get(arg):
+                data[attr] = args[arg]
     if args.get("fqdn"):
         data["type"] = "fqdn"
     return data
@@ -355,9 +372,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         return write_result(await client.delete(f"{POLICY}/{args['policyid']}", v))
 
     elif name == "move_firewall_policy":
-        if bool(args.get("before")) == bool(args.get("after")):
+        if (args.get("before") is None) == (args.get("after") is None):
             raise ValueError("Give exactly one of before or after")
-        where = "before" if args.get("before") else "after"
+        where = "before" if args.get("before") is not None else "after"
         params = {**v, "action": "move", where: args[where]}
         return write_result(await client.put(f"{POLICY}/{args['policyid']}", None, params))
 
@@ -403,7 +420,7 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         return one(await client.get(f"{ADDRESS}/{mkey(args['name'])}", v))
 
     elif name == "create_address":
-        return write_result(await client.post(ADDRESS, _address_body(args), v))
+        return write_result(await client.post(ADDRESS, _address_body(args, create=True), v))
 
     elif name == "update_address":
         data = _address_body(args)

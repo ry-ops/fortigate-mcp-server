@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- `add_app_control_rule` checked `position` after creating the rule, so a bad value left a new
+  rule at the bottom. It is checked first.
+- `update_address` can change an address's type (range to subnet and back); a subnet now sets
+  `type: ipmask`. Giving two kinds at once, or a new range without both ends, is refused.
+- `move_firewall_policy` tests `before`/`after` by presence, not truthiness.
+- FortiView filters (`get_top_traffic`) are JSON-encoded, so a value with a quote can't break them.
+- A kubeconfig with `insecure-skip-tls-verify` now prints a warning at startup, as
+  `FORTIGATE_VERIFY_SSL=false` does.
+- Cached FortiOS schemas expire after an hour, so a firmware upgrade during a long session is noticed.
+- `fortigate_api` shows encrypted secrets (`ENC ...`) as `<set>`, as `get_config` does, and keeps
+  a query string written into `path` (it was silently dropped). A full URL in `path` is refused.
+
 ### Added
 - MCP tool annotations on every tool: `readOnlyHint` on every list, get, search and audit tool,
   `destructiveHint` on updates and deletes, `idempotentHint` and `openWorldHint` (FortiCloud,
