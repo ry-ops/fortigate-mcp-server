@@ -34,6 +34,7 @@ TITLES = {
     "protection": "Protection on any license: threat feeds, URL and DNS lists, ACME",
     "lifecycle": "Lifecycle: revisions, diffs, restore, reboot, firmware, Security Rating",
     "infrastructure": "Infrastructure: VLANs, zones, DHCP servers, IP pools, schedules, shaping",
+    "admin": "Administration: admins, SSL VPN sessions, automation, HA sync, certificate import",
     "dns_dhcp": "DNS and DHCP",
     "k8s": "Kubernetes (optional, `K8S_KUBECONFIG`)",
     "pve": "Proxmox VE (optional, `PROXMOX_*`)",

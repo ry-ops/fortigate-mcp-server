@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Administration tools (coverage phase 7), in a new `admin` toolset:
+  - `list_admins`, `create_admin` (trusted hosts required, password policy checked, generated
+    password forced to change, super_admin needs `confirm`), `delete_admin` (refuses the server's
+    own account and the last super_admin).
+  - `list_ssl_vpn_sessions`, `disconnect_ssl_vpn_session`.
+  - `list_automation_stitches` (with trigger counts), `test_automation_stitch` (previews the
+    actions; runs them with `confirm`).
+  - `get_ha_sync_status`: compares cluster members' configuration checksums.
+  - `generate_csr`, `import_certificate` (PEM pair, PKCS#12 or a signed CSR, read from local
+    files that must look like certificates; contents never echoed), `import_ca_certificate`.
+
+### Added
 - Infrastructure tools (coverage phase 6), in a new `infrastructure` toolset: `create_vlan` and
   `delete_vlan` (evaluation interface limit checked), zones (`list_zones`, `create_zone`,
   `update_zone`, `delete_zone`; names the policies that keep an interface out of a zone),

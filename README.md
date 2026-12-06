@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 168 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 179 MCP tools" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
@@ -178,7 +178,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 <!-- TOOLS:START -->
 
-**168 tools** in 21 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
+**179 tools** in 22 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
 
 <details><summary><b>System, license and interfaces</b> · 18</summary>
 
@@ -435,6 +435,24 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
+<details><summary><b>Administration: admins, SSL VPN sessions, automation, HA sync, certificate import</b> · 11</summary>
+
+| Tool | What it does |
+|---|---|
+| `list_admins` | Administrator accounts: profile, trusted hosts, two-factor method and VDOMs. |
+| `create_admin` | Create an administrator account. trusted_hosts is required (the audits flag admins reachable from anywhere); 0.0.0.0/0 needs allow_any_host. |
+| `delete_admin` | Delete an administrator account. |
+| `list_ssl_vpn_sessions` | Users connected through SSL VPN (web mode and tunnel), with their addresses and duration. |
+| `disconnect_ssl_vpn_session` | Disconnect an SSL VPN session, by its index from list_ssl_vpn_sessions. |
+| `list_automation_stitches` | Automation stitches (trigger → actions), whether each is enabled, and how often it has fired. |
+| `test_automation_stitch` | Fire an automation stitch now, as if its trigger happened. |
+| `get_ha_sync_status` | Whether HA cluster members have the same configuration: compares each member's configuration checksums and names the parts that differ. |
+| `generate_csr` | Generate a key pair on the FortiGate and return a certificate signing request (PEM) to send to a CA. |
+| `import_certificate` | Import a certificate from files on this machine (contents are sent to the FortiGate and never shown). kind pem: certificate plus private key files; kind pkcs12: one .p12/.pfx file with its password; kind signed: the CA-signed certificate for a generate_csr request. |
+| `import_ca_certificate` | Import a CA certificate (PEM file on this machine) so the FortiGate trusts it, e.g. an internal CA for LDAPS or a remote IPsec peer. |
+
+</details>
+
 <details><summary><b>DNS and DHCP</b> · 15</summary>
 
 | Tool | What it does |
@@ -555,7 +573,7 @@ Things this server handles because they bit us on a real FortiGate-VM:
 | `FORTIGATE_VERIFY_SSL` | `true` | Verify the TLS certificate: `true`, `false` (warns at startup) or the path to a CA bundle |
 | `FORTIGATE_READ_ONLY` | `false` | Refuse every POST/PUT/DELETE before it reaches the FortiGate. Takes `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value stops the server at startup |
 | `FORTIGATE_TIMEOUT` | `30` | Request timeout in seconds |
-| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `infrastructure`, `identity`, `connectivity`, `protection`, `lifecycle`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `infrastructure`, `identity`, `admin`, `connectivity`, `protection`, `lifecycle`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
 | `FORTIGATE_BACKUP_DIR` | working directory | Where `backup_config` writes. Backups are created with mode 600 and never overwrite a file unless asked |
 | `K8S_KUBECONFIG` / `K8S_CONTEXT` | | Enables the Kubernetes tools |
 | `PROXMOX_HOST`, `PROXMOX_USER`, `PROXMOX_TOKEN_NAME`, `PROXMOX_TOKEN_VALUE`, `PROXMOX_PORT`, `PROXMOX_VERIFY_SSL` | | Enables the Proxmox tools. `PROXMOX_VERIFY_SSL` works like `FORTIGATE_VERIFY_SSL` and defaults to `true` |

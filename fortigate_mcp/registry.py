@@ -17,6 +17,7 @@ from mcp.types import Tool, ToolAnnotations
 from .integrations import kube as kube_integration
 from .integrations import pve as pve_integration
 from .tools import (
+    administration,
     appctrl,
     config,
     connectivity,
@@ -53,6 +54,7 @@ TOOLSETS: dict[str, ModuleType] = {
     "network": network,
     "infrastructure": infrastructure,
     "identity": identity,
+    "admin": administration,
     "connectivity": connectivity,
     "protection": protection,
     "lifecycle": lifecycle,
