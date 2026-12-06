@@ -32,8 +32,8 @@ Everything in the 2026-12-05 review except the items below has shipped (see **Do
 3. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works.
 4. **PyPI publishing** (part of improvement 14), so `uvx fortigate-mcp-server` works without the
    git URL. Needs a PyPI project and trusted-publisher setup by the owner.
-5. **Remaining coverage gaps** in the table below (admins, HA failover, automation stitches,
-   SSL VPN sessions, certificate import and CSR).
+5. **HA failover.** FortiOS 7.6 has no REST endpoint for it (`execute ha failover set` is CLI
+   only); `get_ha_sync_status` covers the read side.
 
 ---
 
@@ -146,7 +146,7 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 |---|---|---|---|
 | System status, license, resources | monitor system/status, license/status, resource/usage | Dedicated | — |
 | Interfaces | cmdb system/interface, monitor system/interface | Partial (VLANs, zones) | loopback, aggregate; interface traffic history |
-| Admins and API users | cmdb system/admin, api-user, accprofile | Partial (audit, MFA, API users, key rotation, profiles) | create/delete admin |
+| Admins and API users | cmdb system/admin, api-user, accprofile | Dedicated | — |
 | Firewall policies | cmdb firewall/policy, monitor firewall/policy | Partial (lookup, counters) | IPv6 fields (`srcaddr6`/`dstaddr6`, merged into firewall/policy in 7.x); unused-object and shadowed-policy analysis |
 | Addresses and services | firewall/address, addrgrp, service/custom, service/group | Partial (`address6`, services, schedules) | `addrgrp6` |
 | Local-in policies | cmdb firewall/local-in-policy | Dedicated (CRUD with a lockout guard) | — |
@@ -158,19 +158,19 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 | Dynamic routing | router/bgp, ospf, rip, prefix-list, route-map; monitor router/bgp/*, ospf/* | Partial (neighbour status) | — (config through generic tools) |
 | SD-WAN | system/sdwan; monitor virtual-wan/health-check, members, sla-log | Partial (status) | — |
 | IPsec VPN | vpn.ipsec/phase1-interface, phase2-interface; monitor vpn/ipsec | Partial (status, up/down) | site-to-site and dial-up wizards that check both phases match |
-| SSL VPN | vpn.ssl/settings, monitor vpn/ssl | Generic (audited) | session list and disconnect. Note: 7.6.3 removed SSL VPN tunnel mode on some models; the audit should say whether it applies |
+| SSL VPN | vpn.ssl/settings, monitor vpn/ssl | Partial (sessions, disconnect; audited) | Note: 7.6.3 removed SSL VPN tunnel mode on some models; the audit should say whether it applies |
 | Users and authentication | user/local, group, ldap, radius, saml, fsso; monitor user/firewall, banned | Partial (firewall users, deauth, banned IPs) | local users |
 | DNS | system/dns, dns-server, dns-database | Partial (record update) | update a zone; update system DNS |
 | DHCP | system.dhcp/server, monitor system/dhcp | Dedicated | — |
 | App control | application/list, name | Dedicated | create/clone a profile |
 | Other security profiles | ips/sensor, antivirus/profile, webfilter/*, dnsfilter/*, file-filter, dlp, emailfilter, waf | Partial (list, audit, URL and DNS lists) | IPS sensor create/edit (licensed) |
 | Threat feeds | system/external-resource | Dedicated | — |
-| Certificates | vpn.certificate/*, monitor system/available-certificates | Partial (list, download, ACME, admin cert) | import a cert and key; CSR |
+| Certificates | vpn.certificate/*, monitor system/available-certificates | Dedicated | — |
 | Logging | cmdb log.*; /api/v2/log/* | Dedicated | log settings per type (`log/setting` severity, local-out); raw log download |
-| HA | system/ha; monitor system/ha-* | Partial (status) | failover (`monitor system/ha-failover`), config sync checks |
+| HA | system/ha; monitor system/ha-* | Partial (status, sync check) | failover (CLI only in 7.6) |
 | FortiGuard and firmware | monitor system/fortiguard/*, firmware | Dedicated | — |
 | Config lifecycle | monitor system/config/backup, restore, config-revision | Dedicated (shutdown left to the generic tools) | — |
-| Automation | system/automation-stitch, -trigger, -action | Generic | list and test stitches |
+| Automation | system/automation-stitch, -trigger, -action | Dedicated | — |
 | SNMP, NTP, email, alerts | system.snmp/*, system/ntp, email-server, alertemail | Generic (NTP audited) | — (generic tools are enough) |
 | VDOMs | system/vdom, system/settings | Partial (`list_vdoms`) | — the `vdom` argument exists on every tool but nothing lists them |
 | Security Fabric | system/csf, monitor system/csf | Generic | — |
@@ -214,4 +214,5 @@ All in the next release (after v1.1.3). PRs are stacked; merge in order.
 | #14 | Coverage phase 4: threat feeds, URL and DNS lists, ACME |
 | #15 | Coverage phase 5: revisions, diff, restore, reboot, firmware, Security Rating (no packet capture) |
 | #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
-| next | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
+| #18 | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
+| #20 | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |
