@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 114 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 126 MCP tools" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
@@ -178,7 +178,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 <!-- TOOLS:START -->
 
-**114 tools** in 17 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
+**126 tools** in 18 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
 
 <details><summary><b>System, license and interfaces</b> · 18</summary>
 
@@ -353,6 +353,25 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
+<details><summary><b>Connectivity: IPsec, SD-WAN, routing neighbours, IPv6</b> · 12</summary>
+
+| Tool | What it does |
+|---|---|
+| `get_ipsec_status` | IPsec VPN tunnels: each phase 1 with its remote gateway and each phase 2 selector, up or down, with bytes in and out. |
+| `ipsec_tunnel_action` | Bring an IPsec phase 2 tunnel up or down, or reset a tunnel's counters. |
+| `get_sdwan_status` | SD-WAN: member interfaces with their state, gateway and traffic, and each performance SLA health check with latency, jitter and packet loss per member. |
+| `get_routing_neighbors` | BGP peers and OSPF neighbours with their state (Established/Full or not). |
+| `get_routing_table6` | Active IPv6 routing table. |
+| `list_static_routes6` | IPv6 static routes. |
+| `create_static_route6` | Add an IPv6 static route. |
+| `delete_static_route6` | Delete an IPv6 static route by seq_num. |
+| `list_addresses6` | IPv6 firewall addresses. |
+| `create_address6` | Create an IPv6 address: a prefix, a range or an FQDN. |
+| `delete_address6` | Delete an IPv6 address (fails while a policy or group uses it). |
+| `list_policy_routes` | Policy routes (router/policy): forwarding decisions by source, destination, protocol or port that override the routing table. |
+
+</details>
+
 <details><summary><b>DNS and DHCP</b> · 15</summary>
 
 | Tool | What it does |
@@ -458,7 +477,7 @@ Things this server handles because they bit us on a real FortiGate-VM:
 | `FORTIGATE_VERIFY_SSL` | `true` | Verify the TLS certificate: `true`, `false` (warns at startup) or the path to a CA bundle |
 | `FORTIGATE_READ_ONLY` | `false` | Refuse every POST/PUT/DELETE before it reaches the FortiGate. Takes `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value stops the server at startup |
 | `FORTIGATE_TIMEOUT` | `30` | Request timeout in seconds |
-| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `identity`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `identity`, `connectivity`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
 | `FORTIGATE_BACKUP_DIR` | working directory | Where `backup_config` writes. Backups are created with mode 600 and never overwrite a file unless asked |
 | `K8S_KUBECONFIG` / `K8S_CONTEXT` | | Enables the Kubernetes tools |
 | `PROXMOX_HOST`, `PROXMOX_USER`, `PROXMOX_TOKEN_NAME`, `PROXMOX_TOKEN_VALUE`, `PROXMOX_PORT`, `PROXMOX_VERIFY_SSL` | | Enables the Proxmox tools. `PROXMOX_VERIFY_SSL` works like `FORTIGATE_VERIFY_SSL` and defaults to `true` |
