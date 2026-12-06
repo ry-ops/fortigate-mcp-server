@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "fortigate-mcp-server: an MCP server for Fortinet FortiGate firewalls"
+type: software
+authors:
+  - name: ry-ops
+repository-code: "https://github.com/ry-ops/fortigate-mcp-server"
+license: MIT
+version: 2.0.0
+keywords:
+  - mcp
+  - model-context-protocol
+  - fortigate
+  - fortios
+  - fortinet
+  - firewall
+  - network-security
+abstract: >-
+  An open-source Model Context Protocol server that gives AI assistants 180 tools for
+  managing, auditing and troubleshooting Fortinet FortiGate firewalls through the FortiOS
+  7.6 REST API, with a read-only mode and guard rails before every write.

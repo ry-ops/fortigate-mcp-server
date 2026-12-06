@@ -1,17 +1,44 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 180 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="fortigate-mcp-server: an MCP server that manages and audits Fortinet FortiGate firewalls from Claude with 180 tools" width="100%"></p>
+
+<h1 align="center">FortiGate MCP Server</h1>
+
+<p align="center"><b>Manage, audit and troubleshoot Fortinet FortiGate firewalls from Claude, Cursor, VS Code or any MCP client.</b><br>
+180 tools for the FortiOS 7.6 REST API, with a read-only mode and guard rails before every write. Tested against a real FortiGate.</p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
   <a href="https://github.com/ry-ops/fortigate-mcp-server/actions/workflows/ci.yml"><img src="https://github.com/ry-ops/fortigate-mcp-server/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/tools-180-2dd4bf" alt="180 MCP tools">
   <img src="https://img.shields.io/badge/python-3.10%E2%80%933.14-58a6ff" alt="Python 3.10 to 3.14">
   <img src="https://img.shields.io/badge/FortiOS-7.6-58a6ff" alt="FortiOS 7.6">
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-a371f7" alt="MCP server"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license"></a>
 </p>
 
-**fortigate-mcp-server** lets Claude (or any [MCP](https://modelcontextprotocol.io) client) run a Fortinet FortiGate through the FortiOS REST API: firewall policies, NAT and port forwards, DNS and DHCP, VLANs and zones, application control, inspection, IPsec and SD-WAN, routing, live traffic and logs, administrators and certificates, and the config lifecycle (revisions, diffs, restore, firmware). It also audits the firewall's security, and it can reach every setting FortiOS has. One server can manage several FortiGates, over stdio or Streamable HTTP. It was built and tested against a FortiGate-VM on the **free permanent evaluation license** fronting a k3s cluster on Proxmox, so it knows that license's limits and FortiOS 7.6's quirks, and it can connect the firewall to the cluster and to the hypervisor around it. Licensed VMs and hardware units are supported too.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#see-it-work">See it work</a> ·
+  <a href="#tools">Tools</a> ·
+  <a href="#safety-model">Safety</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-<p align="center"><img src="docs/demo.svg" alt="A Claude Code session: top bandwidth users labelled with their Proxmox VM, a Kubernetes Ingress hostname synced into FortiGate DNS, and a port forward refused before anything was created" width="100%"></p>
+**fortigate-mcp-server** is an open-source [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server for **Fortinet FortiGate** firewalls. It lets Claude (or any MCP client) run a Fortinet FortiGate through the FortiOS REST API: firewall policies, NAT and port forwards, DNS and DHCP, VLANs and zones, application control, inspection, IPsec and SD-WAN, routing, live traffic and logs, administrators and certificates, and the config lifecycle (revisions, diffs, restore, firmware). It also audits the firewall's security, and it can reach every setting FortiOS has. One server can manage several FortiGates, over stdio or Streamable HTTP. It was built and tested against a FortiGate-VM on the **free permanent evaluation license** fronting a k3s cluster on Proxmox, so it knows that license's limits and FortiOS 7.6's quirks, and it can connect the firewall to the cluster and to the hypervisor around it. Licensed VMs and hardware units are supported too.
+
+<p align="center"><img src="docs/demo.svg" alt="A Claude Code session with the FortiGate MCP server: top bandwidth users labelled with their Proxmox VM, a Kubernetes Ingress hostname synced into FortiGate DNS, and a port forward refused before anything was created" width="100%"></p>
+
+## At a glance
+
+| | |
+|---|---|
+| **What it is** | An MCP server (stdio or Streamable HTTP) that turns the FortiGate REST API into 180 typed tools, 4 resources and 4 prompts |
+| **Works with** | Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and other MCP clients |
+| **Firewalls** | FortiGate appliances and FortiGate-VMs on FortiOS 7.6, licensed or on the free evaluation license; several at once |
+| **Covers** | Policies, addresses, services, NAT/VIPs, IPsec, SD-WAN, routing neighbours, VLANs, zones, DNS, DHCP, application control, security profiles, certificates, admins, logs, FortiView, firmware, backups, HA, and any other setting through the schema-driven tools |
+| **Safety** | Read-only switch (global or per device), schema-checked arguments, dry runs, confirmations, pre-write checks, rollback, secrets never in tool arguments |
+| **Install** | `uvx --from git+https://github.com/ry-ops/fortigate-mcp-server fortigate-mcp-server` (Python 3.10+) |
+| **License** | MIT; independent project, not affiliated with Fortinet |
 
 ## What makes it different
 
@@ -28,6 +55,26 @@
 - **Tested against a real FortiGate.** An opt-in live suite (`FORTIGATE_LIVE=1 uv run pytest -m live`) runs every read tool against a FortiGate-VM in read-only mode; it last passed on FortiOS 7.6.7. The unit-test suite runs in CI on Python 3.10 to 3.14.
 
 <p align="center"><img src="docs/architecture.svg" alt="Claude talks MCP to fortigate-mcp-server, which calls the FortiGate REST API and optionally reads k3s and Proxmox; guard rails sit before every write" width="100%"></p>
+
+## See it work
+
+### A security review in one call
+
+<p align="center"><img src="docs/audit.svg" alt="audit_hardening run against a FortiGate-VM: nine check areas scanned, 0 critical, 4 warnings and 9 informational findings, and a fix plan in order with the two lockout-risk fixes last" width="100%"></p>
+
+*"Run a hardening audit and tell me what to fix first."* `audit_hardening` reads admin access, local-in policies, logging, crypto, SSL VPN, password policy, services, FortiGuard, policy protection and HA, then returns findings with the CLI fix for each, ordered so that the changes that could cut off your own access come last. Above is a real run against the lab FortiGate.
+
+### Why is this traffic allowed (or blocked)?
+
+<p align="center"><img src="docs/troubleshoot.svg" alt="Tracing a flow from 192.168.150.11 to 1.1.1.1:443: route_lookup finds the default route on port1 and policy_lookup finds policy 1 LAN-to-WAN accepts it" width="100%"></p>
+
+`route_lookup` and `policy_lookup` ask the FortiGate itself which route and which policy a flow would hit, the same lookup as the GUI's Policy Lookup, without opening the GUI or the CLI. The `troubleshoot_flow` prompt chains them with sessions and logs.
+
+### Guard rails before every write
+
+<p align="center"><img src="docs/safety.svg" alt="Five tool calls meet four guard rails: a read passes, a call missing an argument stops at the schema check, a delete stops at the read-only switch, a port forward FortiOS would reject stops at the pre-write checks, and set_config stops at the dry run" width="100%"></p>
+
+Arguments are checked against each tool's schema, the read-only switch refuses writes before they leave your machine, known FortiOS traps are caught before a request is sent, and schema-driven changes dry-run first. See the [safety model](#safety-model).
 
 ## Quick start
 
@@ -96,6 +143,35 @@ Trusting the FortiGate's own `Fortinet_CA_SSL` doesn't work on evaluation VMs: i
   }
 }
 ```
+</details>
+
+<details><summary><b>Cursor, VS Code, Windsurf and other MCP clients</b></summary>
+
+Any client that starts stdio MCP servers can run it with the same command. Only Claude Code is tested.
+
+**Cursor** (`~/.cursor/mcp.json`) and **Windsurf** (`~/.codeium/windsurf/mcp_config.json`) use the Claude Desktop format above. **VS Code** (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "fortigate": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/ry-ops/fortigate-mcp-server@v2.0.0", "fortigate-mcp-server"],
+      "env": {
+        "FORTIGATE_HOST": "192.168.1.99",
+        "FORTIGATE_API_TOKEN": "${input:fortigate-token}",
+        "FORTIGATE_READ_ONLY": "true"
+      }
+    }
+  },
+  "inputs": [
+    {"id": "fortigate-token", "type": "promptString", "description": "FortiGate REST API token", "password": true}
+  ]
+}
+```
+
+Clients that connect to remote servers can use the [HTTP transport](#running-over-http) instead.
 </details>
 
 <details><summary><b>From a clone</b></summary>
@@ -181,6 +257,8 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 - `resolve_vms=true` on `get_logs`, `list_sessions`, `get_top_traffic` and `list_dhcp_leases` adds labels such as `srcip_vm: "112 k3s-worker2 (qemu on pve01)"`.
 
 ## Tools
+
+<p align="center"><img src="docs/toolsets.svg" alt="The FortiGate MCP server's 180 tools in 23 toolsets, from firewall policies and NAT to IPsec, SD-WAN, logs, firmware and the schema-driven set_config" width="100%"></p>
 
 <!-- TOOLS:START -->
 
@@ -548,6 +626,8 @@ The audits, `policy_lookup` and `get_system_status` declare an output schema, an
 
 ## Several FortiGates
 
+<p align="center"><img src="docs/multi-device.svg" alt="One fortigate-mcp-server routing tool calls to lab, branch and prod FortiGates by a device argument; a delete aimed at the read-only prod FortiGate is refused by the server" width="100%"></p>
+
 One server can manage several FortiGates, for example an HA pair's management addresses or a lab beside production. List them in a file and point `FORTIGATE_DEVICES` at it:
 
 ```yaml
@@ -647,8 +727,40 @@ Variables can also go in a `.env` file next to the server; see [`.env.example`](
 |---|---|---|
 | FortiOS | 7.6.7 (build 3704), FortiGate-VM on KVM/Proxmox, permanent evaluation license | Other 7.6 builds and licensed FortiGate-VMs or appliances. 7.4 and older have not been tested; a few endpoints differ (see the field notes). |
 | Python | 3.10, 3.11, 3.12, 3.13, 3.14 (CI) | |
-| MCP clients | Claude Code | Claude Desktop and other MCP clients over stdio or Streamable HTTP |
+| MCP clients | Claude Code | Claude Desktop, Cursor, VS Code, Windsurf and other MCP clients over stdio or Streamable HTTP |
 | Integrations | k3s v1.36 with Traefik; Proxmox VE 9.2 | Other Kubernetes distributions (standard Ingress); Proxmox VE 8.x |
+
+## FAQ
+
+### What is the FortiGate MCP server?
+An open-source server that connects AI assistants to Fortinet FortiGate firewalls through the [Model Context Protocol](https://modelcontextprotocol.io). It runs on your machine (or next to the firewall), talks to the FortiGate's REST API with an API token, and gives the assistant 180 tools for reading and changing the firewall. You ask in plain language ("which policy lets this host out?") and the assistant calls the tools.
+
+### Which AI clients does it work with?
+Claude Code is tested. Claude Desktop, Cursor, VS Code, Windsurf and any other client that runs stdio MCP servers use the same command (see [other clients](#2-add-it-to-claude-code)), and clients that connect to remote MCP servers can use the [Streamable HTTP transport](#running-over-http).
+
+### Is it safe to let an AI change my firewall?
+Start with `FORTIGATE_READ_ONLY=true`: every write is refused before it leaves your machine and write-only tools aren't even listed. Pair it with a read-only admin profile on the FortiGate so FortiOS enforces the same thing. When you allow writes, arguments are schema-checked, risky changes dry-run or need `confirm=true`, known FortiOS traps are refused up front, and a failed port forward rolls back. Your MCP client also asks before each tool call unless you allow it. Details in the [safety model](#safety-model).
+
+### Does it work with the free FortiGate-VM evaluation license?
+Yes; that is what it was built on. The permanent evaluation license allows 3 policies, 3 interfaces and 3 static routes, with no FortiGuard services. The tools count what is left, work around the limits (port forwards attach to existing policies, service groups fold ports into one policy) and tell you up front what can't work there. See [built for the free license](#built-for-the-free-license).
+
+### Which FortiOS versions and FortiGate models are supported?
+It is tested on FortiOS 7.6.7 on a FortiGate-VM and expected to work on other 7.6 builds, licensed VMs and hardware appliances. FortiOS 7.4 and older haven't been tested; a few endpoints moved in 7.6. See [compatibility](#compatibility).
+
+### Do I need FortiManager or FortiAnalyzer?
+No. It talks to each FortiGate's own REST API. To manage several FortiGates from one server, list them in a [devices file](#several-fortigates).
+
+### Can it change a setting that has no dedicated tool?
+Yes. `search_api` and `describe_config` find any endpoint and its fields in the FortiGate's own schema, `set_config` validates a change against that schema and dry-runs it first, and `fortigate_api` makes raw REST calls. BGP, SD-WAN rules, VDOMs and HA settings are all reachable that way.
+
+### Where does my firewall data go?
+The server talks only to your FortiGate (and, if configured, your Kubernetes and Proxmox APIs). Tool results go to your MCP client and from there to the model it uses, like any MCP server's output. API tokens and passwords come from environment variables or your keychain, never from tool arguments, and the running-config resource masks secrets. Use read-only mode and `FORTIGATE_TOOLSETS` to limit what the assistant can see and do.
+
+### How do I create a FortiGate REST API token?
+In the GUI: **System > Administrators > Create New > REST API Admin**, pick a profile, set trusted hosts, and copy the key. The [quick start](#1-create-an-api-token-on-the-fortigate) has the CLI version.
+
+### Is this an official Fortinet product?
+No. It is an independent open-source project, not affiliated with or endorsed by Fortinet.
 
 ## Releases and versioning
 
@@ -664,9 +776,10 @@ uv run ruff format --check .
 FORTIGATE_LIVE=1 uv run pytest -m live    # read-only run against the FortiGate in your .env
 python3 scripts/gen_tool_catalog.py        # refresh the tool catalog above
 python3 scripts/build_demo_svg.py          # rebuild docs/demo.svg
+python3 scripts/build_readme_svgs.py       # rebuild the other animated graphics in docs/
 ```
 
-CI runs `ruff check`, `ruff format --check`, the tests on Python 3.10 to 3.14, and a check that the tool catalog matches the code. Each tool module (`fortigate_mcp/tools/*.py`) has a `TOOLS` list and a `handle()` function; `server.py` registers them, and the Kubernetes and Proxmox modules only when configured.
+CI runs `ruff check`, `ruff format --check`, the tests on Python 3.10 to 3.14, and checks that the tool catalog and the README graphics match the code. Each tool module (`fortigate_mcp/tools/*.py`) has a `TOOLS` list and a `handle()` function; `server.py` registers them, and the Kubernetes and Proxmox modules only when configured.
 
 ## Related
 
