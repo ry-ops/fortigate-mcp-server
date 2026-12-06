@@ -10,7 +10,7 @@ import asyncio
 from typing import Any
 
 from ..client import FortiGateAPIError, FortiGateClient
-from ._common import BOOL, INT, STR, results, schema, vdom_param
+from ._common import BOOL, ENUM, INT, STR, results, schema, vdom_param
 from ._license import license_info
 
 SYSLOG_SLOTS = ("log.syslogd", "log.syslogd2", "log.syslogd3", "log.syslogd4")
@@ -39,8 +39,13 @@ TOOLS = [
             {
                 "server": STR("Collector IP or FQDN"),
                 "port": INT("Port (default 514; 6514 is usual for TLS)"),
-                "mode": STR("udp, reliable or legacy-reliable (default udp)"),
-                "enc_algorithm": STR("TLS for reliable mode: high, high-medium, low or disable"),
+                "mode": ENUM(
+                    "udp, reliable or legacy-reliable (default udp)", ("udp", "reliable", "legacy-reliable")
+                ),
+                "enc_algorithm": ENUM(
+                    "TLS for reliable mode: high, high-medium, low or disable",
+                    ("high", "high-medium", "low", "disable"),
+                ),
                 "slot": INT("Syslog slot 1-4 (default 1)"),
                 "disable": BOOL("Turn the slot off instead (server ignored)"),
                 "dry_run": BOOL("Only validate and show the change (default true)"),

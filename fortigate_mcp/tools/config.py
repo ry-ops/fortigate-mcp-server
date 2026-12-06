@@ -15,6 +15,7 @@ from typing import Any
 from ..client import FortiGateAPIError, FortiGateClient
 from ._common import (
     BOOL,
+    ENUM,
     INT,
     LIST_PROPS,
     OBJ,
@@ -50,7 +51,7 @@ TOOLS = [
         "inputSchema": schema(
             {
                 "query": STR("Keywords, e.g. 'ospf area', 'syslog', 'ipsec phase1'"),
-                "kind": STR("cmdb, monitor or both (default both)"),
+                "kind": ENUM("cmdb, monitor or both (default both)", ("cmdb", "monitor", "both")),
                 "limit": INT("Maximum results (default 20)"),
             },
             ["query"],
@@ -101,7 +102,7 @@ TOOLS = [
                 "endpoint": STR("e.g. log/setting, firewall/local-in-policy"),
                 "mkey": STR("Entry key; required to update or delete a table entry"),
                 "fields": OBJ("Field values, using the schema's hyphenated names"),
-                "action": STR("update, create or delete (default update)"),
+                "action": ENUM("update, create or delete (default update)", ("update", "create", "delete")),
                 "dry_run": BOOL("Only validate and show the change (default true)"),
             },
             ["endpoint"],

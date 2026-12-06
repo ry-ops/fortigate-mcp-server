@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- MCP tool annotations on every tool: `readOnlyHint` on every list, get, search and audit tool,
+  `destructiveHint` on updates and deletes, `idempotentHint` and `openWorldHint` (FortiCloud,
+  FortiGuard, Kubernetes, Proxmox). Clients use them to decide what to auto-approve.
+- In read-only mode, tools that can only write are no longer listed (33 of the 88 FortiGate tools), so they don't
+  fill the client's context or fail when called. Tools that read, write a local file or dry-run
+  by default stay.
+- `FORTIGATE_TOOLSETS` offers only some modules, e.g. `firewall,nat,logs`. An unknown name
+  stops the server at startup.
+- Arguments with a fixed set of values (`action`, `mode`, `report_by`, `sort_by`,
+  `position`, `log_type`, `source`, `protocol`, `method` and others) are JSON-schema enums,
+  so clients see the choices and bad values are refused before any request.
+
 ### Changed
 - Dependencies refreshed (`httpx` 0.29, `cryptography` 51, `pydantic` 2.14, `ruff` 0.17 and
   others in `uv.lock`). Python 3.14 is supported and tested in CI.

@@ -8,6 +8,7 @@ from ..client import FortiGateClient
 from ..integrations import pve
 from ._common import (
     BOOL,
+    ENUM,
     EXTRA,
     INT,
     LIST_PROPS,
@@ -38,11 +39,11 @@ POLICY_FIELDS = {
     "srcaddr": STR_LIST("Source addresses or groups, e.g. [LAB-NET] or [all]"),
     "dstaddr": STR_LIST("Destination addresses or groups"),
     "service": STR_LIST("Services, e.g. [HTTP, HTTPS] or [ALL]"),
-    "action": STR("accept or deny"),
+    "action": ENUM("accept or deny", ("accept", "deny")),
     "schedule": STR("Schedule (default always)"),
     "nat": BOOL("Source NAT to the outgoing interface IP"),
-    "logtraffic": STR("all, utm or disable"),
-    "status": STR("enable or disable"),
+    "logtraffic": ENUM("all, utm or disable", ("all", "utm", "disable")),
+    "status": ENUM("enable or disable", ("enable", "disable")),
     "comments": STR("Comment"),
     "ssl_ssh_profile": STR(
         "SSL/SSH inspection profile: no-inspection, certificate-inspection (hostname/cert visibility, "

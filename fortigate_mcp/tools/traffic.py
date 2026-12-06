@@ -6,7 +6,7 @@ from typing import Any
 
 from ..client import FortiGateClient
 from ..integrations import pve
-from ._common import BOOL, INT, STR, compact, results, schema, vdom_param
+from ._common import BOOL, ENUM, INT, STR, compact, results, schema, vdom_param
 
 REPORT_BY = ("source", "destination", "application", "country", "interface", "policy", "protocol")
 SORT_BY = ("bytes", "sessions", "bandwidth", "packets")
@@ -22,10 +22,11 @@ TOOLS = [
         ),
         "inputSchema": schema(
             {
-                "report_by": STR(
-                    "source, destination (default), application, country, interface, policy or protocol"
+                "report_by": ENUM(
+                    "source, destination (default), application, country, interface, policy or protocol",
+                    REPORT_BY,
                 ),
-                "sort_by": STR("bytes (default), sessions, bandwidth or packets"),
+                "sort_by": ENUM("bytes (default), sessions, bandwidth or packets", SORT_BY),
                 "count": INT("Rows to return (default 10)"),
                 "srcaddr": STR("Only sessions from this IP"),
                 "dstaddr": STR("Only sessions to this IP"),

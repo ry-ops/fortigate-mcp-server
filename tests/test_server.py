@@ -62,6 +62,21 @@ async def test_invalid_arguments_are_refused_before_the_fortigate(rec):
         assert rec.requests == []
 
 
+async def test_hidden_write_tool_says_why(rec, monkeypatch):
+    monkeypatch.setattr(server, "HIDDEN_TOOLS", ["delete_address"])
+    monkeypatch.delitem(server.TOOL_MODULE, "delete_address")
+    async with connect() as client:
+        result = await client.call_tool("delete_address", {"name": "x"})
+        assert result.is_error and "Read-only mode" in json.loads(result.content[0].text)["error"]
+        assert rec.requests == []
+
+
+async def test_tools_carry_annotations(rec):
+    async with connect() as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        assert tools["get_system_status"].annotations.read_only_hint is True
+
+
 async def test_errors_are_flagged(rec):
     async with connect() as client:
         result = await client.call_tool("no_such_tool", {})
