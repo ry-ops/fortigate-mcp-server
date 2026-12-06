@@ -13,6 +13,7 @@ Configuration (environment variables):
     FORTIGATE_READ_ONLY   Block all writes (POST/PUT/DELETE); GET only (default: false)
     FORTIGATE_TIMEOUT     Request timeout in seconds (default: 30)
     FORTIGATE_BACKUP_DIR  Directory backup_config writes to (default: the working directory)
+    FORTIGATE_TOOLSETS    Comma-separated toolsets to offer, e.g. firewall,nat,logs (default: all)
 """
 
 from __future__ import annotations
@@ -31,67 +32,21 @@ from mcp.types import (
     ListToolsResult,
     PaginatedRequestParams,
     TextContent,
-    Tool,
 )
 
-from . import __version__
+from . import __version__, registry
 from .client import FORTIGATE_READ_ONLY, FortiGateClient, _validate_config
-from .integrations import kube as kube_integration
 from .integrations import pve as pve_integration
-from .tools import (
-    appctrl,
-    config,
-    dns_dhcp,
-    firewall,
-    fortiguard,
-    k8s,
-    logs,
-    nat,
-    network,
-    profiles,
-    pve,
-    raw,
-    security,
-    system,
-    traffic,
-)
+from .tools import k8s
 
 # --- Build unified tool registry ---
 
-MODULES = [
-    system,
-    fortiguard,
-    firewall,
-    nat,
-    appctrl,
-    profiles,
-    security,
-    traffic,
-    logs,
-    network,
-    dns_dhcp,
-    config,
-    raw,
-]
-# Optional integrations: only offered when configured.
-if kube_integration.enabled():
-    MODULES.append(k8s)
-if pve_integration.enabled():
-    MODULES.append(pve)
-
-ALL_TOOLS: list[Tool] = []
-TOOL_MODULE: dict[str, Any] = {}
-
-for mod in MODULES:
-    for tool_def in mod.TOOLS:
-        ALL_TOOLS.append(
-            Tool(
-                name=tool_def["name"],
-                description=tool_def["description"],
-                inputSchema=tool_def["inputSchema"],
-            )
-        )
-        TOOL_MODULE[tool_def["name"]] = mod
+try:
+    TOOLSETS = registry.toolsets_from_env()
+    _TOOLSETS_ERROR = ""
+except ValueError as e:
+    TOOLSETS, _TOOLSETS_ERROR = [], str(e)
+ALL_TOOLS, TOOL_MODULE, HIDDEN_TOOLS = registry.build(FORTIGATE_READ_ONLY, TOOLSETS)
 
 # --- MCP server setup ---
 
@@ -114,6 +69,10 @@ async def call_tool(ctx: ServerRequestContext, params: CallToolRequestParams) ->
     try:
         mod = TOOL_MODULE.get(name)
         if mod is None:
+            if name in HIDDEN_TOOLS:
+                raise PermissionError(
+                    f"Read-only mode (FORTIGATE_READ_ONLY): {name} only writes, so it is off"
+                )
             raise ValueError(f"Unknown tool: {name}")
         # mcp 1.x checked arguments against the tool's inputSchema before calling it; 2.x leaves it to us.
         try:
@@ -130,6 +89,9 @@ app = Server("fortigate-mcp-server", version=__version__, on_list_tools=list_too
 
 async def main() -> None:
     _validate_config()
+    if _TOOLSETS_ERROR:
+        print(f"Error: {_TOOLSETS_ERROR}", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 60, file=sys.stderr)
     print("FortiGate MCP Server", file=sys.stderr)
@@ -137,6 +99,10 @@ async def main() -> None:
         "read-only: writes are refused" if FORTIGATE_READ_ONLY else "read-write: FORTIGATE_READ_ONLY is off"
     )
     print(f"Tools: {len(ALL_TOOLS)}  ({mode})", file=sys.stderr)
+    if HIDDEN_TOOLS:
+        print(f"  {len(HIDDEN_TOOLS)} write-only tools hidden in read-only mode", file=sys.stderr)
+    if len(TOOLSETS) < len(registry.TOOLSETS):
+        print(f"  Toolsets: {', '.join(TOOLSETS)}", file=sys.stderr)
     print("=" * 60, file=sys.stderr)
 
     # Close the HTTP client in this event loop: its connections are bound to it.

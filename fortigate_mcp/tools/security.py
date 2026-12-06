@@ -8,6 +8,7 @@ from typing import Any
 
 from ..client import FortiGateClient
 from ._common import (
+    ENUM,
     EXTRA,
     LIST_PROPS,
     STR,
@@ -76,7 +77,10 @@ TOOLS = [
         "inputSchema": schema(
             {
                 "name": STR("Certificate name, e.g. Fortinet_CA_SSL"),
-                "type": STR("local-ca (default), local-cer, remote-cer, ca or crl"),
+                "type": ENUM(
+                    "local-ca (default), local-cer, remote-cer, ca or crl",
+                    ("local-ca", "local-cer", "remote-cer", "ca", "crl"),
+                ),
             },
             ["name"],
         ),

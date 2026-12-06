@@ -11,7 +11,7 @@ import asyncio
 from typing import Any
 
 from ..client import FortiGateAPIError, FortiGateClient
-from ._common import BOOL, STR, results, schema, vdom_param
+from ._common import BOOL, ENUM, STR, results, schema, vdom_param
 from ._license import license_info
 
 HA_FIELDS = (
@@ -62,7 +62,7 @@ TOOLS = [
         "inputSchema": schema(
             {
                 "admin": STR("Administrator name"),
-                "method": STR("fortitoken, email, sms or disable"),
+                "method": ENUM("fortitoken, email, sms or disable", MFA_METHODS),
                 "fortitoken": STR("Token serial for method fortitoken"),
                 "email_to": STR("Address for method email"),
                 "sms_phone": STR("Phone number for method sms"),

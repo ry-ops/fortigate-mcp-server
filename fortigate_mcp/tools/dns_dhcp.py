@@ -8,6 +8,7 @@ from ..client import FortiGateAPIError, FortiGateClient
 from ..integrations import pve
 from ._common import (
     BOOL,
+    ENUM,
     EXTRA,
     INT,
     LIST_PROPS,
@@ -29,7 +30,7 @@ RECORD_SCHEMA = {
     "type": "object",
     "properties": {
         "hostname": {"type": "string"},
-        "type": {"type": "string", "description": "A, AAAA, CNAME, MX, NS or PTR (default A)"},
+        "type": ENUM("A, AAAA, CNAME, MX, NS or PTR (default A)", ("A", "AAAA", "CNAME", "MX", "NS", "PTR")),
         "ip": {"type": "string"},
         "ipv6": {"type": "string"},
         "canonical_name": {"type": "string", "description": "Target for CNAME records"},
@@ -58,7 +59,9 @@ TOOLS = [
         "inputSchema": schema(
             {
                 "interface": STR("Interface, e.g. port2"),
-                "mode": STR("recursive, non-recursive or forward-only"),
+                "mode": ENUM(
+                    "recursive, non-recursive or forward-only", ("recursive", "non-recursive", "forward-only")
+                ),
             },
             ["interface"],
         ),
@@ -138,7 +141,7 @@ TOOLS = [
                 "default_gateway": STR("Gateway handed to clients"),
                 "lease_time": INT("Lease time in seconds"),
                 "vci_match": BOOL("Only answer clients matching vci-string"),
-                "status": STR("enable or disable"),
+                "status": ENUM("enable or disable", ("enable", "disable")),
                 "extra": EXTRA,
             },
             ["server_id"],

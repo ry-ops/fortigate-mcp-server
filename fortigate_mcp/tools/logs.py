@@ -8,7 +8,7 @@ from typing import Any
 from ..client import FortiGateClient
 from ..integrations import pve
 from . import _logtargets as logtargets
-from ._common import BOOL, INT, STR, STR_LIST, compact, schema, vdom_param
+from ._common import BOOL, ENUM, INT, STR_LIST, compact, schema, vdom_param
 
 LOG_TYPES = (
     "traffic/forward",
@@ -108,8 +108,8 @@ TOOLS = [
         ),
         "inputSchema": schema(
             {
-                "log_type": STR("One of: " + ", ".join(LOG_TYPES)),
-                "source": STR("memory (default), disk, fortianalyzer or forticloud"),
+                "log_type": ENUM("Log type, e.g. traffic/forward, event/system or app-ctrl", LOG_TYPES),
+                "source": ENUM("memory (default), disk, fortianalyzer or forticloud", LOG_SOURCES),
                 "rows": INT("Rows to return (default 50, max 1000)"),
                 "start": INT("Offset for paging (default 0)"),
                 "filter": {

@@ -10,6 +10,7 @@ STR = lambda desc: {"type": "string", "description": desc}  # noqa: E731
 INT = lambda desc: {"type": "integer", "description": desc}  # noqa: E731
 BOOL = lambda desc: {"type": "boolean", "description": desc}  # noqa: E731
 STR_LIST = lambda desc: {"type": "array", "items": {"type": "string"}, "description": desc}  # noqa: E731
+ENUM = lambda desc, values: {"type": "string", "enum": list(values), "description": desc}  # noqa: E731
 OBJ = lambda desc: {"type": "object", "description": desc, "additionalProperties": True}  # noqa: E731
 
 VDOM = STR("VDOM (default: FORTIGATE_VDOM, usually root)")

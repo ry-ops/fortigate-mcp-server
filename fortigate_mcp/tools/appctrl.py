@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..client import FortiGateClient
-from ._common import INT, STR, STR_LIST, mkey, one, results, schema, vdom_param, write_result
+from ._common import ENUM, INT, STR, STR_LIST, mkey, one, results, schema, vdom_param, write_result
 from .traffic import app_names
 
 APP_LIST = "/api/v2/cmdb/application/list"
@@ -54,9 +54,11 @@ TOOLS = [
                 "profile": STR("Profile name, e.g. default"),
                 "applications": STR_LIST("Application names or ids, e.g. [YouTube, BitTorrent]"),
                 "categories": STR_LIST("Category names or ids, e.g. [P2P, Proxy]"),
-                "action": STR("block, pass, monitor (default) or reset"),
+                "action": ENUM(
+                    "block, pass, monitor (default) or reset", ("block", "pass", "monitor", "reset")
+                ),
                 "log": {"type": "boolean", "description": "Log matches (default true)"},
-                "position": STR("top (default) or bottom"),
+                "position": ENUM("top (default) or bottom", ("top", "bottom")),
             },
             ["profile"],
         ),

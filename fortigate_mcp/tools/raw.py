@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..client import FortiGateClient
-from ._common import OBJ, STR, compact, schema
+from ._common import ENUM, OBJ, STR, compact, schema
 
 TOOLS = [
     {
@@ -17,7 +17,7 @@ TOOLS = [
         ),
         "inputSchema": schema(
             {
-                "method": STR("GET, POST, PUT or DELETE"),
+                "method": ENUM("GET, POST, PUT or DELETE", ("GET", "POST", "PUT", "DELETE")),
                 "path": STR("e.g. /api/v2/cmdb/system/global or /api/v2/monitor/system/ha-peer"),
                 "params": OBJ("Query parameters"),
                 "body": OBJ("JSON body for POST/PUT"),

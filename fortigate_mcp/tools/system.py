@@ -15,6 +15,7 @@ from . import _access as access
 from ._capacity import capacity
 from ._common import (
     BOOL,
+    ENUM,
     EXTRA,
     LIST_PROPS,
     STR,
@@ -97,11 +98,11 @@ TOOLS = [
             {
                 "name": STR("Interface name, e.g. port2"),
                 "alias": STR("Alias"),
-                "mode": STR("Addressing mode: static, dhcp or pppoe"),
+                "mode": ENUM("Addressing mode: static, dhcp or pppoe", ("static", "dhcp", "pppoe")),
                 "ip": STR("Address in CIDR form (10.0.0.1/24) or 'ip mask'"),
-                "role": STR("Role: lan, wan, dmz or undefined"),
+                "role": ENUM("Role: lan, wan, dmz or undefined", ("lan", "wan", "dmz", "undefined")),
                 "allowaccess": STR_LIST("Management access, e.g. [ping, https, ssh]"),
-                "status": STR("up or down"),
+                "status": ENUM("up or down", ("up", "down")),
                 "description": STR("Description"),
                 "extra": EXTRA,
             },

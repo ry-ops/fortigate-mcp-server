@@ -8,6 +8,7 @@ from ..client import FortiGateClient
 from ._capacity import free_policy_slots
 from ._common import (
     BOOL,
+    ENUM,
     EXTRA,
     INT,
     LIST_PROPS,
@@ -52,7 +53,7 @@ TOOLS = [
                 "mappedip": STR(
                     "Internal IP or range a-b, e.g. 192.168.150.10 or 192.168.150.10-192.168.150.12"
                 ),
-                "protocol": STR("tcp (default), udp or sctp"),
+                "protocol": ENUM("tcp (default), udp or sctp", ("tcp", "udp", "sctp")),
                 "extport": STR("External port or range, e.g. 8443"),
                 "mappedport": STR("Internal port or range (default: same as extport)"),
                 "attach_to_policy": INT("Add this VIP to an existing policy's destinations (recommended)"),
