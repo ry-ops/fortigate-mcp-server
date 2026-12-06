@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 140 MCP tools" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="ry-ops /fortigate-mcp-server: manage a FortiGate firewall from Claude with 148 MCP tools" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
@@ -178,7 +178,7 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 <!-- TOOLS:START -->
 
-**140 tools** in 19 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
+**148 tools** in 20 areas. Expand an area for one line per tool; your MCP client shows each tool's full description and input schema.
 
 <details><summary><b>System, license and interfaces</b> · 18</summary>
 
@@ -393,6 +393,21 @@ Both sync tools return their plan with `dry_run=true` (the default) and change t
 
 </details>
 
+<details><summary><b>Lifecycle: revisions, diffs, restore, reboot, firmware, Security Rating</b> · 8</summary>
+
+| Tool | What it does |
+|---|---|
+| `list_config_revisions` | Saved configuration revisions on the FortiGate (id, time, admin, comment), and whether the running configuration has unsaved changes since the last one. |
+| `save_config_revision` | Save the running configuration as a new revision on the FortiGate, with a comment. |
+| `diff_config_revisions` | Compare two configuration revisions, or a revision with the running configuration, as a unified diff. |
+| `restore_config_revision` | Replace the running configuration with a saved revision. |
+| `reboot_fortigate` | Reboot the FortiGate. |
+| `upgrade_firmware` | Upgrade FortiOS to an image FortiGuard offers (an id from get_firmware_status). |
+| `run_security_rating` | Run Fortinet's Security Rating checks (best-practice posture, coverage, optimisation). |
+| `get_security_rating` | Results of the last Security Rating run for a report type, or whether a run is still going. |
+
+</details>
+
 <details><summary><b>DNS and DHCP</b> · 15</summary>
 
 | Tool | What it does |
@@ -498,7 +513,7 @@ Things this server handles because they bit us on a real FortiGate-VM:
 | `FORTIGATE_VERIFY_SSL` | `true` | Verify the TLS certificate: `true`, `false` (warns at startup) or the path to a CA bundle |
 | `FORTIGATE_READ_ONLY` | `false` | Refuse every POST/PUT/DELETE before it reaches the FortiGate. Takes `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value stops the server at startup |
 | `FORTIGATE_TIMEOUT` | `30` | Request timeout in seconds |
-| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `identity`, `connectivity`, `protection`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `identity`, `connectivity`, `protection`, `lifecycle`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
 | `FORTIGATE_BACKUP_DIR` | working directory | Where `backup_config` writes. Backups are created with mode 600 and never overwrite a file unless asked |
 | `K8S_KUBECONFIG` / `K8S_CONTEXT` | | Enables the Kubernetes tools |
 | `PROXMOX_HOST`, `PROXMOX_USER`, `PROXMOX_TOKEN_NAME`, `PROXMOX_TOKEN_VALUE`, `PROXMOX_PORT`, `PROXMOX_VERIFY_SSL` | | Enables the Proxmox tools. `PROXMOX_VERIFY_SSL` works like `FORTIGATE_VERIFY_SSL` and defaults to `true` |
