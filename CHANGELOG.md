@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Protection tools that work on any license (coverage phase 4), in a new `protection` toolset:
+  - Threat feeds: `list_threat_feeds`, `create_threat_feed`, `refresh_threat_feed`,
+    `get_threat_feed_entries`, `delete_threat_feed`.
+  - Web filter URL lists and DNS filter domain lists: `list_url_filters`,
+    `add_url_filter_entries`, `remove_url_filter_entries`, `list_dns_filters`,
+    `add_dns_filter_entries`, `remove_dns_filter_entries`. Adding creates the list if needed and
+    skips entries already present.
+  - Let's Encrypt admin certificate: `request_acme_certificate` (dry-run by default; lists the
+    DNS and port 80 requirements and warns on the evaluation license), `get_acme_status` and
+    `use_admin_certificate` (needs `confirm=true`).
+
+### Added
 - Connectivity tools (coverage phase 3), in a new `connectivity` toolset: `get_ipsec_status`
   (flags phase 2 selectors that are down), `ipsec_tunnel_action` (up, down, reset counters),
   `get_sdwan_status` (members and SLA health checks, with findings), `get_routing_neighbors`
