@@ -14,8 +14,19 @@ from ..client import FortiGateAPIError, FortiGateClient
 from ._common import BOOL, STR, results, schema, vdom_param
 from ._license import license_info
 
-HA_FIELDS = ("mode", "group-name", "group-id", "priority", "override", "hbdev", "session-pickup",
-             "encryption", "authentication", "monitor", "ha-mgmt-status")
+HA_FIELDS = (
+    "mode",
+    "group-name",
+    "group-id",
+    "priority",
+    "override",
+    "hbdev",
+    "session-pickup",
+    "encryption",
+    "authentication",
+    "monitor",
+    "ha-mgmt-status",
+)
 MFA_METHODS = ("fortitoken", "email", "sms", "disable")
 
 TOOLS = [
@@ -63,7 +74,9 @@ TOOLS = [
 ]
 
 
-async def _get(client: FortiGateClient, path: str, v: dict[str, Any], params: dict[str, Any] | None = None) -> Any:
+async def _get(
+    client: FortiGateClient, path: str, v: dict[str, Any], params: dict[str, Any] | None = None
+) -> Any:
     try:
         return results(await client.get(path, {**v, **(params or {})}))
     except FortiGateAPIError:
@@ -75,7 +88,8 @@ async def ha_status(client: FortiGateClient, v: dict[str, Any]) -> dict[str, Any
         _get(client, "/api/v2/cmdb/system/ha", v, {"format": "|".join(HA_FIELDS)}),
         _get(client, "/api/v2/monitor/system/ha-peer", v),
         _get(client, "/api/v2/monitor/system/ha-statistics", v),
-        _get(client, "/api/v2/monitor/system/ha-checksums", v))
+        _get(client, "/api/v2/monitor/system/ha-checksums", v),
+    )
     ha = ha if isinstance(ha, dict) else {}
     mode = ha.get("mode", "standalone")
     out: dict[str, Any] = {"mode": mode, "settings": {k: ha.get(k) for k in HA_FIELDS if k in ha}}
@@ -85,8 +99,13 @@ async def ha_status(client: FortiGateClient, v: dict[str, Any]) -> dict[str, Any
 
     members = []
     for p in peers if isinstance(peers, list) else []:
-        members.append({k: p.get(k) for k in ("serial_no", "hostname", "priority", "vcluster_id", "is_manage_primary",
-                                               "uptime") if k in p})
+        members.append(
+            {
+                k: p.get(k)
+                for k in ("serial_no", "hostname", "priority", "vcluster_id", "is_manage_primary", "uptime")
+                if k in p
+            }
+        )
     out["members"] = members
     if isinstance(stats, list):
         out["statistics"] = stats
@@ -98,23 +117,48 @@ async def ha_status(client: FortiGateClient, v: dict[str, Any]) -> dict[str, Any
 
     # Each member reports checksums per scope (global, root...); members are in sync when they match.
     if isinstance(checksums, list) and len(checksums) > 1:
+
         def sums(m: dict[str, Any]) -> Any:
-            return m.get("checksum") or {k: val for k, val in m.items() if k not in ("serial_no", "is_manage_primary")}
+            return m.get("checksum") or {
+                k: val for k, val in m.items() if k not in ("serial_no", "is_manage_primary")
+            }
+
         first = sums(checksums[0])
         if any(sums(m) != first for m in checksums[1:]):
-            add("warn", "out_of_sync", "Cluster members' configuration checksums differ",
-                "Check get_monitor endpoint=system/ha-checksums; resync from the primary")
+            add(
+                "warn",
+                "out_of_sync",
+                "Cluster members' configuration checksums differ",
+                "Check get_monitor endpoint=system/ha-checksums; resync from the primary",
+            )
     if ha.get("encryption") == "disable":
-        add("warn", "hb_encryption", "Heartbeat traffic isn't encrypted", "set encryption enable under config system ha")
+        add(
+            "warn",
+            "hb_encryption",
+            "Heartbeat traffic isn't encrypted",
+            "set encryption enable under config system ha",
+        )
     if ha.get("authentication") == "disable":
-        add("warn", "hb_authentication", "Heartbeat traffic isn't authenticated",
-            "set authentication enable under config system ha")
+        add(
+            "warn",
+            "hb_authentication",
+            "Heartbeat traffic isn't authenticated",
+            "set authentication enable under config system ha",
+        )
     if len(str(ha.get("hbdev") or "").split()) <= 2:  # "port3 50" is one device with its priority
-        add("info", "single_heartbeat", "Only one heartbeat interface; losing it splits the cluster",
-            "Add a second hbdev")
+        add(
+            "info",
+            "single_heartbeat",
+            "Only one heartbeat interface; losing it splits the cluster",
+            "Add a second hbdev",
+        )
     if ha.get("session-pickup") == "disable":
-        add("info", "session_pickup", "Sessions aren't synchronised, so connections drop on failover",
-            "set session-pickup enable if failover should be seamless")
+        add(
+            "info",
+            "session_pickup",
+            "Sessions aren't synchronised, so connections drop on failover",
+            "set session-pickup enable if failover should be seamless",
+        )
     out["findings"] = findings
     return out
 
@@ -124,13 +168,25 @@ async def fortitokens(client: FortiGateClient, v: dict[str, Any]) -> dict[str, A
         license_info(client, v),
         _get(client, "/api/v2/monitor/user/fortitoken", v),
         _get(client, "/api/v2/cmdb/user/fortitoken", v),
-        _get(client, "/api/v2/cmdb/system/admin", v, {"format": "name|two-factor|fortitoken|email-to|sms-phone"}))
+        _get(
+            client,
+            "/api/v2/cmdb/system/admin",
+            v,
+            {"format": "name|two-factor|fortitoken|email-to|sms-phone"},
+        ),
+    )
     token_list = []
     for t in cfg if isinstance(cfg, list) else []:
         serial = t.get("serial-number")
         live = tokens.get(serial, {}) if isinstance(tokens, dict) else {}
-        token_list.append({"serial": serial, "status": live.get("status") or t.get("status"),
-                           "license": t.get("license"), "comments": t.get("comments", "")})
+        token_list.append(
+            {
+                "serial": serial,
+                "status": live.get("status") or t.get("status"),
+                "license": t.get("license"),
+                "comments": t.get("comments", ""),
+            }
+        )
     admin_list = []
     for a in admins if isinstance(admins, list) else []:
         method = a.get("two-factor", "disable")
@@ -140,12 +196,17 @@ async def fortitokens(client: FortiGateClient, v: dict[str, Any]) -> dict[str, A
         elif method == "email":
             entry["email_to"] = a.get("email-to")
         admin_list.append(entry)
-    out: dict[str, Any] = {"tokens": token_list, "admins": admin_list,
-                           "admins_without_mfa": [a["admin"] for a in admin_list if a["two_factor"] == "disable"]}
+    out: dict[str, Any] = {
+        "tokens": token_list,
+        "admins": admin_list,
+        "admins_without_mfa": [a["admin"] for a in admin_list if a["two_factor"] == "disable"],
+    }
     if info.is_eval:
-        out["note"] = ("Tokens are activated through FortiGuard, which the evaluation license can't reach. "
-                       "Email two-factor works if the FortiGate can send mail; otherwise rely on trusted hosts "
-                       "and a local-in allowlist.")
+        out["note"] = (
+            "Tokens are activated through FortiGuard, which the evaluation license can't reach. "
+            "Email two-factor works if the FortiGate can send mail; otherwise rely on trusted hosts "
+            "and a local-in allowlist."
+        )
     return out
 
 
@@ -165,7 +226,9 @@ async def set_admin_mfa(client: FortiGateClient, args: dict[str, Any]) -> dict[s
         tokens = await _get(client, "/api/v2/monitor/user/fortitoken", v)
         status = (tokens or {}).get(serial, {}).get("status") if isinstance(tokens, dict) else None
         if status != "active":
-            raise ValueError(f"Token {serial} isn't active (status: {status or 'not found'}); activate it first")
+            raise ValueError(
+                f"Token {serial} isn't active (status: {status or 'not found'}); activate it first"
+            )
         fields["fortitoken"] = serial
         checks.append(f"token {serial} is active")
     elif method == "email":
@@ -174,22 +237,36 @@ async def set_admin_mfa(client: FortiGateClient, args: dict[str, Any]) -> dict[s
         mail = await _get(client, "/api/v2/cmdb/system/email-server", v, {"format": "server|port|security"})
         server = (mail or {}).get("server") if isinstance(mail, dict) else None
         if not server:
-            raise ValueError("No email server is configured (config system email-server), so codes can't be sent")
+            raise ValueError(
+                "No email server is configured (config system email-server), so codes can't be sent"
+            )
         fields["email-to"] = args["email_to"]
-        checks.append(f"codes are sent through {server}; make sure that relay accepts mail from this FortiGate")
+        checks.append(
+            f"codes are sent through {server}; make sure that relay accepts mail from this FortiGate"
+        )
     elif method == "sms":
         if not args.get("sms_phone"):
             raise ValueError("Pass sms_phone")
         fields["sms-phone"] = args["sms_phone"]
         fields["sms-server"] = "fortiguard"
         checks.append("SMS through FortiGuard needs SMS credits on the FortiGate's FortiCare account")
-    result = await config.set_config(client, {"endpoint": "system/admin", "mkey": args["admin"], "fields": fields,
-                                              "dry_run": args.get("dry_run", True), "vdom": args.get("vdom")})
+    result = await config.set_config(
+        client,
+        {
+            "endpoint": "system/admin",
+            "mkey": args["admin"],
+            "fields": fields,
+            "dry_run": args.get("dry_run", True),
+            "vdom": args.get("vdom"),
+        },
+    )
     if checks:
         result["checks"] = checks
     if method != "disable":
-        result["before_you_log_out"] = ("Log in as this admin in a private window and complete the second factor "
-                                        "before closing your current session.")
+        result["before_you_log_out"] = (
+            "Log in as this admin in a private window and complete the second factor "
+            "before closing your current session."
+        )
     return result
 
 

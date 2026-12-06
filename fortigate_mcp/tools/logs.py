@@ -11,11 +11,36 @@ from . import _logtargets as logtargets
 from ._common import BOOL, INT, STR, STR_LIST, compact, schema, vdom_param
 
 LOG_TYPES = (
-    "traffic/forward", "traffic/local", "traffic/multicast", "traffic/sniffer",
-    "event/system", "event/user", "event/router", "event/vpn", "event/wad", "event/endpoint",
-    "event/ha", "event/security-rating", "event/fortiextender", "event/connector",
-    "app-ctrl", "ips", "virus", "webfilter", "dns", "ssl", "ssh", "file-filter",
-    "anomaly", "waf", "emailfilter", "dlp", "voip", "gtp", "icap", "virtual-patch",
+    "traffic/forward",
+    "traffic/local",
+    "traffic/multicast",
+    "traffic/sniffer",
+    "event/system",
+    "event/user",
+    "event/router",
+    "event/vpn",
+    "event/wad",
+    "event/endpoint",
+    "event/ha",
+    "event/security-rating",
+    "event/fortiextender",
+    "event/connector",
+    "app-ctrl",
+    "ips",
+    "virus",
+    "webfilter",
+    "dns",
+    "ssl",
+    "ssh",
+    "file-filter",
+    "anomaly",
+    "waf",
+    "emailfilter",
+    "dlp",
+    "voip",
+    "gtp",
+    "icap",
+    "virtual-patch",
 )
 LOG_SOURCES = ("memory", "disk", "fortianalyzer", "forticloud")
 
@@ -70,6 +95,7 @@ def _matches(row: dict[str, Any], clause: str) -> bool | None:
             return True
     return False
 
+
 TOOLS = [
     {
         "name": "get_logs",
@@ -86,8 +112,10 @@ TOOLS = [
                 "source": STR("memory (default), disk, fortianalyzer or forticloud"),
                 "rows": INT("Rows to return (default 50, max 1000)"),
                 "start": INT("Offset for paging (default 0)"),
-                "filter": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
-                           "description": FILTER_DESC},
+                "filter": {
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+                    "description": FILTER_DESC,
+                },
                 "resolve_vms": BOOL("Label IPs/MACs with the Proxmox VM that owns them (needs PROXMOX_*)"),
                 "fields": STR_LIST(
                     "Only return these fields per row, e.g. [date, time, srcip, dstip, hostname, app, action]"
@@ -122,7 +150,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         if not isinstance(rows, list):
             return compact(resp)
         # Logs carry internal _metadata and *_raw_value duplicates; drop them for readability.
-        rows = [{k: v for k, v in r.items() if k != "_metadata" and not k.endswith("_raw_value")} for r in rows]
+        rows = [
+            {k: v for k, v in r.items() if k != "_metadata" and not k.endswith("_raw_value")} for r in rows
+        ]
         warnings = []
         # Guard against FortiOS ignoring a filter in some way not caught above: check exact terms.
         kept = [r for r in rows if all(_matches(r, c) is not False for c in clauses)]

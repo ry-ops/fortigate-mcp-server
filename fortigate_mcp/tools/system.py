@@ -155,7 +155,9 @@ TOOLS = [
         ),
         "inputSchema": schema(
             {
-                "filename": STR("File name inside FORTIGATE_BACKUP_DIR (default fortigate-<hostname>-<timestamp>.conf)"),
+                "filename": STR(
+                    "File name inside FORTIGATE_BACKUP_DIR (default fortigate-<hostname>-<timestamp>.conf)"
+                ),
                 "overwrite": BOOL("Replace an existing file of that name (default false)"),
             }
         ),
@@ -214,8 +216,11 @@ def _backup_path(filename: str) -> Path:
 async def _backup_text(client: FortiGateClient, v: dict[str, Any]) -> str:
     # FortiOS 7.4+ serves backups via POST only; it changes nothing on the device.
     text = await client.request(
-        "POST", "/api/v2/monitor/system/config/backup", v,
-        {"destination": "file", "scope": "global"}, read_only_safe=True,
+        "POST",
+        "/api/v2/monitor/system/config/backup",
+        v,
+        {"destination": "file", "scope": "global"},
+        read_only_safe=True,
     )
     if not isinstance(text, str) or not text.startswith("#config-version"):
         raise RuntimeError(f"Unexpected backup response: {str(text)[:200]}")
@@ -273,18 +278,27 @@ async def audit_admin_access(
         try:
             resp = await client.get(path, v)
         except FortiGateAPIError as e:
-            add("info", "not_checked", path, f"Could not read: {e}",
-                "Use a token with read access to this path")
+            add(
+                "info",
+                "not_checked",
+                path,
+                f"Could not read: {e}",
+                "Use a token with read access to this path",
+            )
             return None
         rows = results(resp)
         # FortiOS counts entries the token's profile may not see (super_admin accounts, for a
         # non-super_admin profile) in matched_count but leaves them out of results.
         matched = resp.get("matched_count") if isinstance(resp, dict) else None
         if isinstance(rows, list) and isinstance(matched, int) and matched > len(rows):
-            add("warn", "not_checked", path,
+            add(
+                "warn",
+                "not_checked",
+                path,
                 f"{matched - len(rows)} of {matched} entries are hidden from this token's admin profile, "
                 "so they were not audited",
-                "Run the audit with a super_admin token, or check these accounts in the GUI")
+                "Run the audit with a super_admin token, or check these accounts in the GUI",
+            )
         return rows
 
     status, admins, api_users, interfaces, local_in, pw_policy = await asyncio.gather(
@@ -303,22 +317,46 @@ async def audit_admin_access(
     for a in admins:
         name = a["name"]
         if name in open_admins:
-            add("warn", "admin_trusthosts", name, "Accepts logins from any address (no trusted hosts)",
-                "Set trusthost1.. to the management subnets")
+            add(
+                "warn",
+                "admin_trusthosts",
+                name,
+                "Accepts logins from any address (no trusted hosts)",
+                "Set trusthost1.. to the management subnets",
+            )
         if a.get("two-factor", "disable") == "disable" and a.get("remote-auth") != "enable":
-            add("warn", "admin_mfa", name, "No two-factor authentication",
-                "Enable two-factor (FortiToken, email or SMS)")
+            add(
+                "warn",
+                "admin_mfa",
+                name,
+                "No two-factor authentication",
+                "Enable two-factor (FortiToken, email or SMS)",
+            )
         if name == "admin":
-            add("info", "default_admin", name,
+            add(
+                "info",
+                "default_admin",
+                name,
                 "Default account name, first in every password-spraying list",
-                "Create named admins and remove or disable 'admin'")
+                "Create named admins and remove or disable 'admin'",
+            )
     for u in api_users:
         if not _trusthosts(u):
-            add("critical", "api_user_trusthosts", u["name"], "API key usable from any address",
-                "Add trusted hosts to the API user")
+            add(
+                "critical",
+                "api_user_trusthosts",
+                u["name"],
+                "API key usable from any address",
+                "Add trusted hosts to the API user",
+            )
         if u.get("accprofile") == "super_admin":
-            add("info", "api_user_profile", u["name"], "API key has super_admin rights",
-                "Use a narrower admin profile if full rights are not needed")
+            add(
+                "info",
+                "api_user_profile",
+                u["name"],
+                "API key has super_admin rights",
+                "Use a narrower admin profile if full rights are not needed",
+            )
 
     for i in interfaces or []:
         exposed = [s for s in (i.get("allowaccess") or "").split() if s in ADMIN_ACCESS]
@@ -326,25 +364,44 @@ async def audit_admin_access(
             where = f"{i['name']} ({i.get('ip', '').split()[0]})"
             private = ""
             if _is_private(i.get("ip", "")):
-                private = (" Its address is private, so it is reachable from the internet only if an "
-                           "upstream device forwards to it.")
+                private = (
+                    " Its address is private, so it is reachable from the internet only if an "
+                    "upstream device forwards to it."
+                )
             if _has_admin_deny(local_in or [], i["name"]):
-                add("info", "wan_admin_access", i["name"],
+                add(
+                    "info",
+                    "wan_admin_access",
+                    i["name"],
                     f"WAN interface {where} allows {', '.join(exposed)}, limited by a local-in allowlist.{private}",
-                    "Keep the local-in allowlist current; removing admin access from the WAN is stricter still")
+                    "Keep the local-in allowlist current; removing admin access from the WAN is stricter still",
+                )
             else:
-                add("critical" if open_admins else "warn", "wan_admin_access", i["name"],
+                add(
+                    "critical" if open_admins else "warn",
+                    "wan_admin_access",
+                    i["name"],
                     f"WAN interface {where} allows {', '.join(exposed)}.{private}",
-                    "Remove admin access from WAN interfaces, or restrict it with a local-in policy")
+                    "Remove admin access from WAN interfaces, or restrict it with a local-in policy",
+                )
         cleartext = [s for s in (i.get("allowaccess") or "").split() if s in ("http", "telnet")]
         if cleartext:
-            add("warn", "cleartext_admin", i["name"], f"Allows cleartext {', '.join(cleartext)}",
-                "Remove http/telnet from allowaccess")
+            add(
+                "warn",
+                "cleartext_admin",
+                i["name"],
+                f"Allows cleartext {', '.join(cleartext)}",
+                "Remove http/telnet from allowaccess",
+            )
 
     if version and not _supports_pbkdf2(version):
-        add("critical", "password_hashing", firmware,
+        add(
+            "critical",
+            "password_hashing",
+            firmware,
             "This firmware stores admin passwords as SHA-256, which can be cracked offline",
-            "Upgrade to 7.2.11, 7.4.8, 7.6.1 or later, then have every admin log in once")
+            "Upgrade to 7.2.11, 7.4.8, 7.6.1 or later, then have every admin log in once",
+        )
     # 7.2 and 7.4 call the setting login-lockout-upon-downgrade.
     lockout_key = (
         "login-lockout-upon-weaker-encryption" if version[:2] >= (7, 6) else "login-lockout-upon-downgrade"
@@ -354,19 +411,32 @@ async def audit_admin_access(
             hashes = _admin_hashes(await _backup_text(client, v))
         except (FortiGateAPIError, RuntimeError) as e:
             hashes = {}
-            add("info", "not_checked", "password hashes", f"Could not read a config backup: {e}",
-                "Run with a token that can back up the configuration")
+            add(
+                "info",
+                "not_checked",
+                "password hashes",
+                f"Could not read a config backup: {e}",
+                "Run with a token that can back up the configuration",
+            )
         for name, h in hashes.items():
             if h.get("password") == "SH2":
-                add("warn", "legacy_hash", name,
+                add(
+                    "warn",
+                    "legacy_hash",
+                    name,
                     "Password is still stored as SHA-256 (the admin hasn't logged in since the upgrade)",
-                    "Have this admin log in once, or reset the password")
+                    "Have this admin log in once, or reset the password",
+                )
             lockout_off = isinstance(pw_policy, dict) and pw_policy.get(lockout_key) == "disable"
             if h.get("old-password") == "SH2" and lockout_off:
-                add("warn", "legacy_hash", name,
+                add(
+                    "warn",
+                    "legacy_hash",
+                    name,
                     f"An old SHA-256 copy of the password is kept ({lockout_key} is disabled)",
                     f"set {lockout_key} enable under config system password-policy; downgrading "
-                    "below the PBKDF2 releases then locks every admin out")
+                    "below the PBKDF2 releases then locks every admin out",
+                )
 
     findings.sort(key=lambda f: SEVERITY[f["severity"]])
     counts = {s: sum(f["severity"] == s for f in findings) for s in SEVERITY}
@@ -384,8 +454,11 @@ async def _extra_findings(client: FortiGateClient, v: dict[str, Any], is_eval: b
     from . import _logtargets, fortiguard, profiles
 
     fgd, prot, logs_, ha = await asyncio.gather(
-        fortiguard.fortiguard_status(client, v), profiles.audit_protection(client, v),
-        _logtargets.log_targets(client, v), access.ha_status(client, v))
+        fortiguard.fortiguard_status(client, v),
+        profiles.audit_protection(client, v),
+        _logtargets.log_targets(client, v),
+        access.ha_status(client, v),
+    )
     out: list[dict[str, Any]] = []
     for f in fgd.get("findings", []):
         out.append({**f, "object": "FortiGuard"})
@@ -393,8 +466,15 @@ async def _extra_findings(client: FortiGateClient, v: dict[str, Any], is_eval: b
         if is_eval and f["check"] == "unlicensed_profile":
             continue  # covered by not_applicable_on_evaluation_license
         sev = "info" if is_eval and f["check"] == "no_ips" else f["severity"]
-        out.append({"severity": sev, "check": f["check"], "object": f"policy {f['policy']}",
-                    "detail": f["detail"], "fix": f["fix"]})
+        out.append(
+            {
+                "severity": sev,
+                "check": f["check"],
+                "object": f"policy {f['policy']}",
+                "detail": f["detail"],
+                "fix": f["fix"],
+            }
+        )
     for f in logs_.get("findings", []):
         if f["check"] != "no_remote_logging":  # hardening_checks reports this as remote_logging
             out.append(f)
@@ -411,8 +491,11 @@ async def audit_hardening(
     is_eval = info.is_eval
     admins_open = any(f["check"] == "admin_trusthosts" for f in admin["findings"])
 
-    findings = (admin["findings"] + await hardening_checks(client, v, is_eval, admins_open)
-                + await _extra_findings(client, v, is_eval))
+    findings = (
+        admin["findings"]
+        + await hardening_checks(client, v, is_eval, admins_open)
+        + await _extra_findings(client, v, is_eval)
+    )
     findings = annotate(findings, is_eval)
     out: dict[str, Any] = {
         "firmware": admin["firmware"],
@@ -448,7 +531,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         if isinstance(ui, dict) and ui.get("utc_last_reboot") and ui.get("snapshot_utc_time"):
             seconds = max(0, (ui["snapshot_utc_time"] - ui["utc_last_reboot"]) // 1000)
             days, rest = divmod(seconds, 86400)
-            out["last_reboot"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ui["utc_last_reboot"] / 1000))
+            out["last_reboot"] = time.strftime(
+                "%Y-%m-%dT%H:%M:%SZ", time.gmtime(ui["utc_last_reboot"] / 1000)
+            )
             out["uptime_seconds"] = seconds
             out["uptime"] = f"{days}d {rest // 3600}h {rest % 3600 // 60}m"
         return out
@@ -470,7 +555,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         if not isinstance(usage, dict):
             return usage
         # Each metric carries a history series; keep only the current value.
-        return {k: (val[0].get("current") if isinstance(val, list) and val else val) for k, val in usage.items()}
+        return {
+            k: (val[0].get("current") if isinstance(val, list) and val else val) for k, val in usage.items()
+        }
 
     elif name == "list_interfaces":
         return results(await client.get("/api/v2/cmdb/system/interface", list_params(args)))
@@ -485,8 +572,13 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
     elif name == "update_interface":
         data = body(
             args,
-            {"alias": "alias", "mode": "mode", "role": "role", "status": "status",
-             "description": "description"},
+            {
+                "alias": "alias",
+                "mode": "mode",
+                "role": "role",
+                "status": "status",
+                "description": "description",
+            },
         )
         if args.get("ip"):
             data["ip"] = subnet(args["ip"])
@@ -509,7 +601,9 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         header = text.splitlines()[0]
         m = re.search(r'^\s*set hostname "([^"]+)"', text, re.M)
         hostname = m.group(1) if m else "fortigate"
-        path = _backup_path(args.get("filename") or f"fortigate-{hostname}-{time.strftime('%Y%m%d-%H%M%S')}.conf")
+        path = _backup_path(
+            args.get("filename") or f"fortigate-{hostname}-{time.strftime('%Y%m%d-%H%M%S')}.conf"
+        )
         data = text.encode()
         flags = os.O_WRONLY | os.O_CREAT | (os.O_TRUNC if args.get("overwrite") else os.O_EXCL)
         try:
@@ -540,8 +634,11 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             raise ValueError("Set FORTICLOUD_ACCOUNT and FORTICLOUD_PASSWORD in the server's environment")
         await client.post(
             "/api/v2/monitor/system/vmlicense/download-eval",
-            {"account_id": account, "account_password": password,
-             "is_government": bool(args.get("is_government", False))},
+            {
+                "account_id": account,
+                "account_password": password,
+                "is_government": bool(args.get("is_government", False)),
+            },
             v,
         )
         return {

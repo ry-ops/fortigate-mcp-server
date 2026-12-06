@@ -45,7 +45,9 @@ class ProxmoxLookup:
             base_url=f"https://{PROXMOX_HOST}:{PROXMOX_PORT}/api2/json",
             verify=ssl_verify(PROXMOX_VERIFY_SSL, "PROXMOX_VERIFY_SSL"),
             timeout=20.0,
-            headers={"Authorization": f"PVEAPIToken={PROXMOX_USER}!{PROXMOX_TOKEN_NAME}={PROXMOX_TOKEN_VALUE}"},
+            headers={
+                "Authorization": f"PVEAPIToken={PROXMOX_USER}!{PROXMOX_TOKEN_NAME}={PROXMOX_TOKEN_VALUE}"
+            },
         )
         self._by_mac: dict[str, dict[str, Any]] = {}
         self._loaded = 0.0
@@ -70,8 +72,14 @@ class ProxmoxLookup:
                     nic = _nic(val)
                     if nic["mac"]:
                         found[nic["mac"]] = {
-                            "vmid": vmid, "name": res.get("name"), "type": kind, "node": node,
-                            "status": res.get("status"), "nic": key, "bridge": nic["bridge"], "vlan": nic["tag"],
+                            "vmid": vmid,
+                            "name": res.get("name"),
+                            "type": kind,
+                            "node": node,
+                            "status": res.get("status"),
+                            "nic": key,
+                            "bridge": nic["bridge"],
+                            "vlan": nic["tag"],
                         }
         self._by_mac, self._loaded = found, time.monotonic()
         return found

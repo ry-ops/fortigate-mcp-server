@@ -42,7 +42,9 @@ async def test_explicit_vdom_and_none_params_dropped(fgt):
 async def test_error_includes_fortios_cli_error(fgt):
     c, rec = fgt
     rec.respond(
-        "POST", "/api/v2/cmdb/system/dns-database", 500,
+        "POST",
+        "/api/v2/cmdb/system/dns-database",
+        500,
         {"status": "error", "error": -651, "cli_error": ["hostname is not a valid dns name."]},
     )
     with pytest.raises(FortiGateAPIError) as exc:
@@ -96,8 +98,17 @@ async def test_session_login_failure_raises(monkeypatch):
 
 @pytest.mark.parametrize(
     "value, expected",
-    [(None, True), ("", True), ("true", True), ("1", True), ("false", False), ("FALSE", False),
-     ("0", False), ("off", False), ("/etc/fgt-ca.pem", "/etc/fgt-ca.pem")],
+    [
+        (None, True),
+        ("", True),
+        ("true", True),
+        ("1", True),
+        ("false", False),
+        ("FALSE", False),
+        ("0", False),
+        ("off", False),
+        ("/etc/fgt-ca.pem", "/etc/fgt-ca.pem"),
+    ],
 )
 def test_tls_verify_defaults_on(monkeypatch, value, expected):
     if value is None:
@@ -123,10 +134,20 @@ def test_ssl_verify_ca_bundle(tmp_path):
         client_mod.ssl_verify(str(tmp_path / "missing.pem"), "X_VERIFY_SSL")
 
 
-@pytest.mark.parametrize(("raw", "expected"), [
-    ("", False), ("true", True), ("1", True), ("YES", True), (" on ", True),
-    ("false", False), ("0", False), ("no", False), ("Off", False),
-])
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("", False),
+        ("true", True),
+        ("1", True),
+        ("YES", True),
+        (" on ", True),
+        ("false", False),
+        ("0", False),
+        ("no", False),
+        ("Off", False),
+    ],
+)
 def test_env_flag_accepts_the_usual_forms(monkeypatch, raw, expected):
     monkeypatch.setenv("X_FLAG", raw)
     assert client_mod.env_flag("X_FLAG", False) is expected
@@ -138,17 +159,22 @@ def test_env_flag_rejects_anything_else(monkeypatch):
         client_mod.env_flag("X_FLAG", False)
 
 
-@pytest.mark.parametrize(("raw", "read_only", "starts"), [
-    ("1", True, True), ("yes", True, True), ("false", False, True), ("maybe", True, False),
-])
+@pytest.mark.parametrize(
+    ("raw", "read_only", "starts"),
+    [
+        ("1", True, True),
+        ("yes", True, True),
+        ("false", False, True),
+        ("maybe", True, False),
+    ],
+)
 def test_read_only_setting_fails_closed(raw, read_only, starts):
     """FORTIGATE_READ_ONLY=1 used to leave writes on; an unknown value must refuse to start."""
     import os
     import subprocess
     import sys
 
-    code = ("import fortigate_mcp.client as c; print(c.FORTIGATE_READ_ONLY, flush=True); "
-            "c._validate_config()")
+    code = "import fortigate_mcp.client as c; print(c.FORTIGATE_READ_ONLY, flush=True); c._validate_config()"
     env = {**os.environ, "FORTIGATE_READ_ONLY": raw, "FORTIGATE_HOST": "fgt.test", "FORTIGATE_API_TOKEN": "t"}
     p = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, cwd="/")
     assert p.stdout.strip() == str(read_only)

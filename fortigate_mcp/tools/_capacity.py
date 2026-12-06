@@ -38,7 +38,9 @@ async def capacity(client: FortiGateClient, v: dict[str, Any]) -> dict[str, Any]
     ifaces = results(
         await client.get("/api/v2/cmdb/system/interface", {**v, "format": "name|type|ip|mode|vlanid"})
     )
-    used_ifaces = [i["name"] for i in ifaces if isinstance(i, dict) and _in_use(i)] if isinstance(ifaces, list) else []
+    used_ifaces = (
+        [i["name"] for i in ifaces if isinstance(i, dict) and _in_use(i)] if isinstance(ifaces, list) else []
+    )
 
     def entry(kind: str, used: int, items: list[Any]) -> dict[str, Any]:
         limit = EVAL_LIMITS[kind] if is_eval else None
@@ -63,7 +65,9 @@ async def capacity(client: FortiGateClient, v: dict[str, Any]) -> dict[str, Any]
         "static_routes": entry(
             "static_routes",
             len(routes) if isinstance(routes, list) else 0,
-            [f"{r.get('seq-num')}:{r.get('dst')} via {r.get('device')}" for r in routes] if isinstance(routes, list) else [],
+            [f"{r.get('seq-num')}:{r.get('dst')} via {r.get('device')}" for r in routes]
+            if isinstance(routes, list)
+            else [],
         ),
         "interfaces": entry("interfaces", len(used_ifaces), used_ifaces),
     }

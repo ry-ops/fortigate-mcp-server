@@ -29,15 +29,21 @@ def _common(rec, lic, servers):
     rec.respond("GET", LICENSE, 200, {"results": lic})
     rec.respond("GET", SERVERS, 200, {"results": servers})
     rec.respond("GET", SCHEDULE, 200, {"results": {"status": "disable", "frequency": "daily"}})
-    rec.respond("GET", SETTINGS, 200, {"results": {"protocol": "https", "auto-firmware-upgrade": "enable",
-                                                   "webfilter-cache": "enable"}})
+    rec.respond(
+        "GET",
+        SETTINGS,
+        200,
+        {"results": {"protocol": "https", "auto-firmware-upgrade": "enable", "webfilter-cache": "enable"}},
+    )
 
 
 async def test_eval_unit_explains_instead_of_alarming(fgt):
     c, rec = fgt
     _common(rec, EVAL, {"12.34.97.18": {"status": {"fail": True}, "packets": 56, "current_lost": 53}})
     out = await fortiguard.handle("get_fortiguard_status", {}, c)
-    assert out["servers"] == [{"server": "12.34.97.18", "failing": True, "rtt_ms": None, "packet_loss_pct": 95}]
+    assert out["servers"] == [
+        {"server": "12.34.97.18", "failing": True, "rtt_ms": None, "packet_loss_pct": 95}
+    ]
     assert out["findings"] == [] and "expected, not a fault" in out["note"]
     assert out["settings"] == {"protocol": "https", "auto-firmware-upgrade": "enable"}
     with pytest.raises(FortiGateLicenseError, match="needs a FortiGuard subscription"):
@@ -46,8 +52,14 @@ async def test_eval_unit_explains_instead_of_alarming(fgt):
 
 async def test_licensed_unit_flags_stale_signatures_failing_servers_and_schedule(fgt):
     c, rec = fgt
-    _common(rec, LICENSED, {"a": {"status": {"fail": True}, "packets": 10, "current_lost": 10},
-                            "b": {"status": {"fail": False}, "packets": 10, "current_lost": 0}})
+    _common(
+        rec,
+        LICENSED,
+        {
+            "a": {"status": {"fail": True}, "packets": 10, "current_lost": 10},
+            "b": {"status": {"fail": False}, "packets": 10, "current_lost": 0},
+        },
+    )
     out = await fortiguard.handle("get_fortiguard_status", {}, c)
     got = {(f["severity"], f["check"]) for f in out["findings"]}
     assert got == {("warn", "fortiguard_servers"), ("warn", "stale_signatures"), ("warn", "update_schedule")}
@@ -61,16 +73,29 @@ async def test_update_dry_run_then_apply(fgt):
     assert out["dry_run"] is True and out["signature_age_days"]["ips"] == 20
     assert not any(r.method == "POST" for r in rec.requests)
     out = await fortiguard.handle("update_fortiguard", {"dry_run": False}, c)
-    assert out["status"] == "requested" and any(r.method == "POST" and r.url.path == UPDATE for r in rec.requests)
+    assert out["status"] == "requested" and any(
+        r.method == "POST" and r.url.path == UPDATE for r in rec.requests
+    )
 
 
 async def test_firmware_lists_newer_images_in_order(fgt):
     c, rec = fgt
     rec.respond("GET", LICENSE, 200, {"results": LICENSED})
-    rec.respond("GET", FIRMWARE, 200, {"results": {"current": CURRENT, "available": [
-        {"version": "v7.6.7", "major": 7, "minor": 6, "patch": 7, "build": 3704, "id": "a"},
-        {"version": "v7.4.6", "major": 7, "minor": 4, "patch": 6, "build": 2726, "id": "old"},
-        {"version": "v7.4.8", "major": 7, "minor": 4, "patch": 8, "build": 2795, "id": "b"}]}})
+    rec.respond(
+        "GET",
+        FIRMWARE,
+        200,
+        {
+            "results": {
+                "current": CURRENT,
+                "available": [
+                    {"version": "v7.6.7", "major": 7, "minor": 6, "patch": 7, "build": 3704, "id": "a"},
+                    {"version": "v7.4.6", "major": 7, "minor": 4, "patch": 6, "build": 2726, "id": "old"},
+                    {"version": "v7.4.8", "major": 7, "minor": 4, "patch": 8, "build": 2795, "id": "b"},
+                ],
+            }
+        },
+    )
     rec.respond("GET", PATHS, 200, {"results": [{"from": "7.4.7", "to": "7.6.7"}]})
     rec.respond("GET", SETTINGS, 200, {"results": {"auto-firmware-upgrade": "disable"}})
     out = await fortiguard.handle("get_firmware_status", {}, c)

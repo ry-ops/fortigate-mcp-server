@@ -49,7 +49,9 @@ TOOLS = [
                 "name": STR("VIP name, e.g. VIP-TRAEFIK-HTTPS"),
                 "extintf": STR("Interface the traffic arrives on, e.g. port1"),
                 "extip": STR("External IP (default 0.0.0.0 = the extintf's own address)"),
-                "mappedip": STR("Internal IP or range a-b, e.g. 192.168.150.10 or 192.168.150.10-192.168.150.12"),
+                "mappedip": STR(
+                    "Internal IP or range a-b, e.g. 192.168.150.10 or 192.168.150.10-192.168.150.12"
+                ),
                 "protocol": STR("tcp (default), udp or sctp"),
                 "extport": STR("External port or range, e.g. 8443"),
                 "mappedport": STR("Internal port or range (default: same as extport)"),
@@ -180,8 +182,7 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         else:
             free = await free_policy_slots(client, v)
             note = (
-                "The VIP passes no traffic until a policy from "
-                f"{args['extintf']} lists it as a destination."
+                f"The VIP passes no traffic until a policy from {args['extintf']} lists it as a destination."
             )
             if free == 0:
                 note += (
@@ -199,8 +200,11 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
                 "set detach=true to remove it from them first"
             )
         groups = results(await client.get(VIPGRP, {**v, "format": "name|member"}))
-        in_groups = [g["name"] for g in groups if any(m.get("name") == args["name"] for m in g.get("member") or [])] \
-            if isinstance(groups, list) else []
+        in_groups = (
+            [g["name"] for g in groups if any(m.get("name") == args["name"] for m in g.get("member") or [])]
+            if isinstance(groups, list)
+            else []
+        )
         if in_groups:
             raise ValueError(
                 f"VIP {args['name']!r} is a member of VIP group(s) {in_groups}; remove it from them "
