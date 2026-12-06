@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Streamable HTTP transport (`FORTIGATE_MCP_TRANSPORT=http`) beside stdio. Every request needs the
+  bearer token in `FORTIGATE_MCP_HTTP_TOKEN` (32+ characters, compared in constant time). It
+  listens on loopback by default and refuses a non-loopback address over plain HTTP unless TLS is
+  configured or `FORTIGATE_MCP_ALLOW_PLAINTEXT=true` says a TLS proxy is in front.
+
+### Added
 - Administration tools (coverage phase 7), in a new `admin` toolset:
   - `list_admins`, `create_admin` (trusted hosts required, password policy checked, generated
     password forced to change, super_admin needs `confirm`), `delete_admin` (refuses the server's
