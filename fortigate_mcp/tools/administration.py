@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import base64
 import ipaddress
-import os
 import secrets
 import string
 from pathlib import Path
@@ -302,7 +301,7 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
             "name": args["name"],
             "accprofile": args["profile"],
             "password": password,
-            "vdom": [{"name": v.get("vdom") or os.getenv("FORTIGATE_VDOM", "root")}],
+            "vdom": [{"name": v.get("vdom") or client.vdom}],
             "two-factor": two_factor,
             "force-password-change": "enable" if generated else "disable",
         }
@@ -329,7 +328,7 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
     elif name == "delete_admin":
         if args.get("confirm") is not True:
             raise ValueError("Set confirm=true: the account and its sessions are removed")
-        if args["name"] == os.getenv("FORTIGATE_USERNAME"):
+        if client.username and args["name"] == client.username:
             raise ValueError("That is the account this server logs in as")
         admins = results(await client.get(ADMIN, {**v, "format": "name|accprofile"}))
         admins = [a for a in admins if isinstance(a, dict)] if isinstance(admins, list) else []

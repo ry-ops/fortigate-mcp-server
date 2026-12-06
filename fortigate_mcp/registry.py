@@ -21,6 +21,7 @@ from .tools import (
     appctrl,
     config,
     connectivity,
+    devices,
     dns_dhcp,
     firewall,
     fortiguard,
@@ -43,6 +44,7 @@ from .tools import (
 
 TOOLSETS: dict[str, ModuleType] = {
     "system": system,
+    "devices": devices,
     "fortiguard": fortiguard,
     "firewall": firewall,
     "nat": nat,
@@ -197,8 +199,27 @@ def parse_toolsets(raw: str | None) -> list[str]:
     return wanted
 
 
-def build(read_only: bool, toolsets: list[str]) -> tuple[list[Tool], dict[str, ModuleType], list[str]]:
-    """The tools to list, the module handling each, and the names hidden by read-only mode."""
+def with_device(input_schema: dict[str, Any], device_names: list[str], default: str) -> dict[str, Any]:
+    """Add the device argument FORTIGATE_DEVICES makes available to every tool."""
+    prop = {
+        "type": "string",
+        "enum": device_names,
+        "description": f"FortiGate to act on (default {default}; see list_devices)",
+    }
+    return {**input_schema, "properties": {**(input_schema.get("properties") or {}), "device": prop}}
+
+
+def build(
+    read_only: bool,
+    toolsets: list[str],
+    device_names: list[str] | None = None,
+    default_device: str = "default",
+) -> tuple[list[Tool], dict[str, ModuleType], list[str]]:
+    """The tools to list, the module handling each, and the names hidden by read-only mode.
+
+    read_only hides write-only tools; pass it only when every device is read-only. device_names,
+    given when FORTIGATE_DEVICES lists the FortiGates, adds a device argument to every tool.
+    """
     tools: list[Tool] = []
     owner: dict[str, ModuleType] = {}
     hidden: list[str] = []
@@ -214,7 +235,9 @@ def build(read_only: bool, toolsets: list[str]) -> tuple[list[Tool], dict[str, M
                 Tool(
                     name=t["name"],
                     description=t["description"],
-                    inputSchema=t["inputSchema"],
+                    inputSchema=with_device(t["inputSchema"], device_names, default_device)
+                    if device_names
+                    else t["inputSchema"],
                     annotations=annotations(t["name"], t["inputSchema"]),
                     outputSchema=OUTPUT_SCHEMAS.get(t["name"]),
                 )

@@ -43,11 +43,10 @@ TOOLS = [
     },
 ]
 
-_app_names: dict[int, str] = {}
-
 
 async def app_names(client: FortiGateClient, ids: set[int], v: dict[str, Any]) -> dict[int, str]:
-    """Resolve application signature IDs to names, caching across calls."""
+    """Resolve application signature IDs to names, caching on the client (one cache per FortiGate)."""
+    _app_names: dict[int, str] = client.__dict__.setdefault("_app_names", {})
     for app_id in ids - _app_names.keys():
         found = results(
             await client.get(

@@ -4,6 +4,7 @@ import base64
 
 import pytest
 
+from fortigate_mcp import client as client_mod
 from fortigate_mcp.tools import administration as adm
 
 ADMIN = "/api/v2/cmdb/system/admin"
@@ -84,10 +85,10 @@ async def test_delete_admin_keeps_the_last_super_admin(fgt, monkeypatch):
         await adm.handle("delete_admin", {"name": "ops"}, c)
     with pytest.raises(ValueError, match="last super_admin"):
         await adm.handle("delete_admin", {"name": "admin", "confirm": True}, c)
-    monkeypatch.setenv("FORTIGATE_USERNAME", "ops")
+    monkeypatch.setattr(client_mod, "FORTIGATE_USERNAME", "ops")
     with pytest.raises(ValueError, match="logs in as"):
         await adm.handle("delete_admin", {"name": "ops", "confirm": True}, c)
-    monkeypatch.delenv("FORTIGATE_USERNAME")
+    monkeypatch.setattr(client_mod, "FORTIGATE_USERNAME", "")
     await adm.handle("delete_admin", {"name": "ops", "confirm": True}, c)
     assert rec.requests[-1].method == "DELETE" and rec.requests[-1].url.path == f"{ADMIN}/ops"
 

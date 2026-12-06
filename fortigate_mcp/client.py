@@ -6,6 +6,7 @@ import asyncio
 import os
 import ssl
 import sys
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -83,6 +84,8 @@ def _validate_config() -> None:
     if _READ_ONLY_ERROR:
         print(f"Error: {_READ_ONLY_ERROR}", file=sys.stderr)
         sys.exit(1)
+    if os.getenv("FORTIGATE_DEVICES"):
+        return  # the devices file is checked when it is loaded
     if not FORTIGATE_HOST:
         print("Error: FORTIGATE_HOST must be set", file=sys.stderr)
         sys.exit(1)
@@ -123,27 +126,81 @@ class FortiGateAPIError(Exception):
         super().__init__(f"{method} {path} -> HTTP {status}" + (f": {detail}" if detail else ""))
 
 
+@dataclass(frozen=True)
+class DeviceConfig:
+    """One FortiGate from FORTIGATE_DEVICES. Without that file the FORTIGATE_* variables are used."""
+
+    name: str
+    host: str
+    port: str = "443"
+    token: str = ""
+    username: str = ""
+    password: str = ""
+    vdom: str = "root"
+    verify_ssl: bool | str = True
+    read_only: bool = False
+
+
 class FortiGateClient:
-    def __init__(self) -> None:
-        self.base_url = f"https://{FORTIGATE_HOST}:{FORTIGATE_PORT}"
-        self.client = httpx.AsyncClient(
-            verify=ssl_verify(FORTIGATE_VERIFY_SSL, "FORTIGATE_VERIFY_SSL"), timeout=FORTIGATE_TIMEOUT
+    def __init__(self, device: DeviceConfig | None = None) -> None:
+        # Without a device the FORTIGATE_* settings are read when used, as before multi-device support.
+        self.device = device
+        self.name = device.name if device else "default"
+        self.base_url = f"https://{self.host}:{self.port}"
+        verify, var = (
+            (device.verify_ssl, f"FORTIGATE_DEVICES {device.name}.verify_ssl")
+            if device
+            else (FORTIGATE_VERIFY_SSL, "FORTIGATE_VERIFY_SSL")
         )
+        self.client = httpx.AsyncClient(verify=ssl_verify(verify, var), timeout=FORTIGATE_TIMEOUT)
         self.csrf_token: str | None = None
         self.session_auth = False
 
+    @property
+    def host(self) -> str:
+        return self.device.host if self.device else FORTIGATE_HOST
+
+    @property
+    def port(self) -> str:
+        return self.device.port if self.device else FORTIGATE_PORT
+
+    @property
+    def token(self) -> str:
+        return self.device.token if self.device else FORTIGATE_API_TOKEN
+
+    @property
+    def username(self) -> str:
+        return self.device.username if self.device else FORTIGATE_USERNAME
+
+    @property
+    def password(self) -> str:
+        return self.device.password if self.device else FORTIGATE_PASSWORD
+
+    @property
+    def vdom(self) -> str:
+        return self.device.vdom if self.device else FORTIGATE_VDOM
+
+    @property
+    def read_only(self) -> bool:
+        # FORTIGATE_READ_ONLY is a floor: on, it makes every device read-only.
+        return FORTIGATE_READ_ONLY or bool(self.device and self.device.read_only)
+
+    def _read_only_source(self) -> str:
+        return "FORTIGATE_READ_ONLY" if FORTIGATE_READ_ONLY else f"device {self.name}"
+
     async def authenticate(self) -> None:
-        if FORTIGATE_API_TOKEN:
-            print("✓ API token auth", file=sys.stderr)
+        label = f"{self.name}: " if self.device else ""
+        if self.token:
+            print(f"✓ {label}API token auth", file=sys.stderr)
             return
         await self._session_login()
-        print(f"✓ Session auth: {FORTIGATE_USERNAME}", file=sys.stderr)
+        print(f"✓ {label}Session auth: {self.username}", file=sys.stderr)
 
     async def _session_login(self) -> None:
         # FortiOS 7.6 removed form-based /logincheck; the GUI logs in with JSON here.
         response = await self.client.post(
             f"{self.base_url}/api/v2/authentication",
-            json={"username": FORTIGATE_USERNAME, "password": FORTIGATE_PASSWORD},
+            json={"username": self.username, "password": self.password},
         )
         body = _json(response)
         if not isinstance(body, dict) or body.get("status_message") != "LOGIN_SUCCESS":
@@ -159,8 +216,8 @@ class FortiGateClient:
 
     def _headers(self, method: str) -> dict[str, str]:
         headers: dict[str, str] = {}
-        if FORTIGATE_API_TOKEN:
-            headers["Authorization"] = f"Bearer {FORTIGATE_API_TOKEN}"
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
         elif self.csrf_token and method != "GET":
             headers["X-CSRFTOKEN"] = self.csrf_token
         return headers
@@ -175,10 +232,10 @@ class FortiGateClient:
         read_only_safe: bool = False,
     ) -> Any:
         # read_only_safe marks the few POST endpoints that only read (e.g. config backup).
-        if FORTIGATE_READ_ONLY and method != "GET" and not read_only_safe:
-            raise PermissionError(f"Read-only mode (FORTIGATE_READ_ONLY): refusing {method} {path}")
+        if self.read_only and method != "GET" and not read_only_safe:
+            raise PermissionError(f"Read-only mode ({self._read_only_source()}): refusing {method} {path}")
         query = {k: v for k, v in (params or {}).items() if v is not None}
-        query.setdefault("vdom", vdom or FORTIGATE_VDOM)
+        query.setdefault("vdom", vdom or self.vdom)
         url = f"{self.base_url}{path}"
 
         response = await self._send_with_retry(method, url, query, body)
