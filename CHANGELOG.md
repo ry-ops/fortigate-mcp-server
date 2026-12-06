@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Access and identity tools (coverage phase 2), in a new `identity` toolset:
+  - `list_local_in_policies`, `create_local_in_policy`, `update_local_in_policy`,
+    `delete_local_in_policy`. Create and update dry-run by default and refuse a deny rule that
+    could block admin access: one on the interface this server reaches the FortiGate through
+    (or `any`) that denies admin services from every address, or from `management_ip` when
+    given (checked against subnet and range address objects). `allow_lockout=true` overrides.
+  - `list_api_users` and `list_admin_profiles`, which say how many entries the token's profile
+    can't see; `rotate_api_key` (needs `confirm=true`; the new key is shown once).
+  - `list_firewall_users` and `deauth_firewall_users`; `list_banned_ips`, `ban_ips` and `unban_ips`.
+
+### Added
 - Daily-operations tools (coverage phase 1), in a new `operations` toolset unless noted:
   - `policy_lookup`: which policy a flow matches, from FortiOS's own lookup; says when the
     implicit deny drops it.

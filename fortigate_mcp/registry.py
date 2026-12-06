@@ -22,6 +22,7 @@ from .tools import (
     dns_dhcp,
     firewall,
     fortiguard,
+    identity,
     k8s,
     logs,
     nat,
@@ -46,6 +47,7 @@ TOOLSETS: dict[str, ModuleType] = {
     "traffic": traffic,
     "logs": logs,
     "network": network,
+    "identity": identity,
     "operations": operations,
     "dns_dhcp": dns_dhcp,
     "config": config,
@@ -71,7 +73,7 @@ OPEN_WORLD = {
     "identify_clients",
 }
 # Each call has an effect of its own (a new object, a reboot, an arbitrary request).
-NOT_IDEMPOTENT = {"activate_vm_eval_license", "fortigate_api"}
+NOT_IDEMPOTENT = {"activate_vm_eval_license", "fortigate_api", "rotate_api_key"}
 # Writes that only add something new.
 ADDITIVE_PREFIXES = ("create_", "add_")
 NOT_DESTRUCTIVE = {"update_fortiguard", "forticonverter_setup_prompt"}

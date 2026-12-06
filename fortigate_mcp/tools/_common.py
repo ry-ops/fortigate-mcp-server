@@ -95,6 +95,23 @@ def results(resp: Any) -> Any:
     return compact(resp)
 
 
+def visible(resp: Any) -> Any:
+    """Rows of a cmdb GET, saying how many the token's admin profile may not see.
+
+    FortiOS counts entries a profile can't read (super_admin accounts and profiles, for a
+    non-super_admin token) in matched_count but leaves them out of results.
+    """
+    rows = results(resp)
+    matched = resp.get("matched_count") if isinstance(resp, dict) else None
+    if isinstance(rows, list) and isinstance(matched, int) and matched > len(rows):
+        return {
+            "results": rows,
+            "hidden": matched - len(rows),
+            "note": f"{matched - len(rows)} more entries exist that this token's admin profile can't see",
+        }
+    return rows
+
+
 def write_result(resp: Any) -> Any:
     """Summarise a FortiOS write response (status, key of the changed object)."""
     if isinstance(resp, dict):
