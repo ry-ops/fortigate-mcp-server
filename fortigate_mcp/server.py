@@ -14,6 +14,7 @@ Configuration (environment variables):
     FORTIGATE_TIMEOUT     Request timeout in seconds (default: 30)
     FORTIGATE_BACKUP_DIR  Directory backup_config writes to (default: the working directory)
     FORTIGATE_TOOLSETS    Comma-separated toolsets to offer, e.g. firewall,nat,logs (default: all)
+    FORTIGATE_MCP_TRANSPORT  stdio (default) or http (Streamable HTTP; see fortigate_mcp/http.py)
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from mcp.types import (
 )
 
 from . import __version__, extras, registry
+from . import http as http_transport
 from .client import FORTIGATE_READ_ONLY, FortiGateClient, _validate_config
 from .integrations import pve as pve_integration
 from .tools import k8s
@@ -128,6 +130,12 @@ async def main() -> None:
     if _TOOLSETS_ERROR:
         print(f"Error: {_TOOLSETS_ERROR}", file=sys.stderr)
         sys.exit(1)
+    try:
+        transport = http_transport.transport()
+        http_settings = http_transport.settings_from_env() if transport == "http" else None
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
     print("=" * 60, file=sys.stderr)
     print("FortiGate MCP Server", file=sys.stderr)
@@ -148,6 +156,15 @@ async def main() -> None:
         print(f"✓ Ready — {len(ALL_TOOLS)} tools available", file=sys.stderr)
         print("=" * 60, file=sys.stderr)
 
+        if http_settings is not None:
+            print(f"Streamable HTTP on {http_settings.url} (bearer token required)", file=sys.stderr)
+            if not http_settings.loopback and not http_settings.tls_cert:
+                print(
+                    "! Plain HTTP on a non-loopback address: keep the TLS proxy in front of it",
+                    file=sys.stderr,
+                )
+            await http_transport.serve(app, http_settings)
+            return
         async with mcp.server.stdio.stdio_server() as (read_stream, write_stream):
             await app.run(
                 read_stream,

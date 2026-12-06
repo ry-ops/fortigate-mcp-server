@@ -532,6 +532,22 @@ And **prompts** for the common workflows: `harden_fortigate`, `check_advisory` (
 
 The audits, `policy_lookup` and `get_system_status` declare an output schema, and every tool result also comes back as `structuredContent` (lists wrapped as `{"results": [...]}`).
 
+## Running over HTTP
+
+stdio is the default and the right choice when Claude and the server run on the same machine. To run the server next to the firewall instead, use Streamable HTTP:
+
+```bash
+export FORTIGATE_MCP_TRANSPORT=http
+export FORTIGATE_MCP_HTTP_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+uvx --from git+https://github.com/ry-ops/fortigate-mcp-server fortigate-mcp-server
+# Streamable HTTP on http://127.0.0.1:8765/mcp (bearer token required)
+
+claude mcp add --transport http fortigate http://127.0.0.1:8765/mcp \
+  --header "Authorization: Bearer $FORTIGATE_MCP_HTTP_TOKEN"
+```
+
+Every request without the token gets 401. The server listens on loopback unless `FORTIGATE_MCP_HOST` says otherwise, and it won't listen on another address over plain HTTP: give it `FORTIGATE_MCP_TLS_CERT` and `FORTIGATE_MCP_TLS_KEY`, or set `FORTIGATE_MCP_ALLOW_PLAINTEXT=true` when a TLS proxy terminates in front of it. Anyone holding the token can do whatever the FortiGate API token allows, so keep `FORTIGATE_READ_ONLY=true` unless the clients need to write.
+
 ## Safety model
 
 | Guard | What it does |
@@ -574,6 +590,10 @@ Things this server handles because they bit us on a real FortiGate-VM:
 | `FORTIGATE_READ_ONLY` | `false` | Refuse every POST/PUT/DELETE before it reaches the FortiGate. Takes `true`/`false`, `1`/`0`, `yes`/`no` or `on`/`off`; any other value stops the server at startup |
 | `FORTIGATE_TIMEOUT` | `30` | Request timeout in seconds |
 | `FORTIGATE_TOOLSETS` | all | Offer only some toolsets, comma-separated: `system`, `fortiguard`, `firewall`, `nat`, `appctrl`, `profiles`, `security`, `traffic`, `logs`, `network`, `infrastructure`, `identity`, `admin`, `connectivity`, `protection`, `lifecycle`, `operations`, `dns_dhcp`, `config`, `raw`, `k8s`, `pve`. Fewer tools leave the client more context |
+| `FORTIGATE_MCP_TRANSPORT` | `stdio` | `http` serves MCP over Streamable HTTP instead (see below) |
+| `FORTIGATE_MCP_HTTP_TOKEN` | — | Bearer token every HTTP request must carry; 32+ characters, required for `http` |
+| `FORTIGATE_MCP_HOST` / `FORTIGATE_MCP_PORT` | `127.0.0.1` / `8765` | Where the HTTP transport listens |
+| `FORTIGATE_MCP_TLS_CERT` / `FORTIGATE_MCP_TLS_KEY` | — | Serve HTTPS; required for a non-loopback host unless `FORTIGATE_MCP_ALLOW_PLAINTEXT=true` (a TLS proxy in front) |
 | `FORTIGATE_BACKUP_DIR` | working directory | Where `backup_config` writes. Backups are created with mode 600 and never overwrite a file unless asked |
 | `K8S_KUBECONFIG` / `K8S_CONTEXT` | | Enables the Kubernetes tools |
 | `PROXMOX_HOST`, `PROXMOX_USER`, `PROXMOX_TOKEN_NAME`, `PROXMOX_TOKEN_VALUE`, `PROXMOX_PORT`, `PROXMOX_VERIFY_SSL` | | Enables the Proxmox tools. `PROXMOX_VERIFY_SSL` works like `FORTIGATE_VERIFY_SSL` and defaults to `true` |
