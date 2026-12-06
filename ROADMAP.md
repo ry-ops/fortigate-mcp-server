@@ -212,5 +212,5 @@ All in the next release (after v1.1.3). PRs are stacked; merge in order.
 | #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
 | #18 | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
 | #21 | Improvement 8: Streamable HTTP transport with a bearer token, loopback by default |
-| next | Improvement 7: several FortiGates (`FORTIGATE_DEVICES`, a `device` argument on every tool, per-device read-only) |
+| #22 | Improvement 7: several FortiGates (`FORTIGATE_DEVICES`, a `device` argument on every tool, per-device read-only) |
 | #20 | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |
