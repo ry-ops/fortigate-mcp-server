@@ -215,4 +215,4 @@ All in the next release (after v1.1.3). PRs are stacked; merge in order.
 | #15 | Coverage phase 5: revisions, diff, restore, reboot, firmware, Security Rating (no packet capture) |
 | #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
 | #18 | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
-| next | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |
+| #20 | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |
