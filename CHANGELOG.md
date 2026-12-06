@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- GET requests are retried (three times, with backoff) on connection errors, 429 and 503, which
+  FortiOS returns while busy. Writes are never retried.
+- An opt-in live test suite (`FORTIGATE_LIVE=1 uv run pytest -m live`) runs every read tool
+  against a real FortiGate in read-only mode. Last passed on FortiOS 7.6.7.
+- A tag-triggered release workflow checks that the tag, `pyproject.toml`, the README pin and the
+  changelog agree, runs the tests, builds, and publishes the GitHub release with the changelog
+  section as notes.
+- ADR-0001 records the original architecture.
+
+### Changed
+- Proxmox lookups read VM configs in parallel (up to 8 at a time) instead of one by one.
+- Kubernetes lists (nodes, services, ingresses, IngressRoutes) follow `limit`/`continue` paging.
+
 ### Fixed
 - `add_app_control_rule` checked `position` after creating the rule, so a bad value left a new
   rule at the bottom. It is checked first.

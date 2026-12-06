@@ -19,6 +19,7 @@ import yaml
 
 K8S_KUBECONFIG = os.getenv("K8S_KUBECONFIG", "")
 K8S_CONTEXT = os.getenv("K8S_CONTEXT", "")
+PAGE_SIZE = 500
 
 
 def enabled() -> bool:
@@ -102,6 +103,22 @@ class KubeClient:
             raise RuntimeError(f"Kubernetes GET {path} -> HTTP {r.status_code}: {r.text[:200]}")
         return r.json()
 
+    async def items(self, path: str, missing_ok: bool = False) -> list[dict[str, Any]] | None:
+        """Every item of a list endpoint, following the API's limit/continue paging."""
+        out: list[dict[str, Any]] = []
+        token = ""
+        while True:
+            sep = "&" if "?" in path else "?"
+            page = await self.get(
+                f"{path}{sep}limit={PAGE_SIZE}" + (f"&continue={token}" if token else ""), missing_ok
+            )
+            if page is None:
+                return None
+            out.extend(page.get("items", []))
+            token = (page.get("metadata") or {}).get("continue") or ""
+            if not token:
+                return out
+
     async def close(self) -> None:
         await self.client.aclose()
 
@@ -109,7 +126,7 @@ class KubeClient:
 
     async def nodes(self) -> list[dict[str, Any]]:
         out = []
-        for n in (await self.get("/api/v1/nodes")).get("items", []):
+        for n in await self.items("/api/v1/nodes") or []:
             addrs = {a["type"]: a["address"] for a in n.get("status", {}).get("addresses", [])}
             ready = next(
                 (c["status"] for c in n.get("status", {}).get("conditions", []) if c["type"] == "Ready"),
@@ -132,7 +149,7 @@ class KubeClient:
 
     async def load_balancers(self) -> list[dict[str, Any]]:
         out = []
-        for s in (await self.get("/api/v1/services")).get("items", []):
+        for s in await self.items("/api/v1/services") or []:
             if s.get("spec", {}).get("type") != "LoadBalancer":
                 continue
             ips = [
@@ -155,7 +172,7 @@ class KubeClient:
     async def ingress_hosts(self) -> list[dict[str, Any]]:
         """Hostnames from Ingress objects and Traefik IngressRoutes, with the IPs they are served on."""
         out = []
-        for ing in (await self.get("/apis/networking.k8s.io/v1/ingresses")).get("items", []):
+        for ing in await self.items("/apis/networking.k8s.io/v1/ingresses") or []:
             ips = [
                 i.get("ip")
                 for i in ing.get("status", {}).get("loadBalancer", {}).get("ingress", [])
@@ -172,8 +189,8 @@ class KubeClient:
                         "source": f"Ingress {ing['metadata']['namespace']}/{ing['metadata']['name']}",
                     }
                 )
-        routes = await self.get("/apis/traefik.io/v1alpha1/ingressroutes", missing_ok=True)
-        for ir in (routes or {}).get("items", []):
+        routes = await self.items("/apis/traefik.io/v1alpha1/ingressroutes", missing_ok=True)
+        for ir in routes or []:
             for route in ir.get("spec", {}).get("routes", []):
                 for h in re.findall(r"Host\(([^)]*)\)", route.get("match", "")):
                     for host in re.findall(r"[`\"']([^`\"']+)[`\"']", h):
