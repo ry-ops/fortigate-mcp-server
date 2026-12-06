@@ -9,7 +9,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license"></a>
 </p>
 
-**fortigate-mcp-server** lets Claude (or any [MCP](https://modelcontextprotocol.io) client) run a Fortinet FortiGate through the FortiOS REST API: firewall policies, NAT and port forwards, DNS and DHCP, application control, inspection, live traffic and logs. It also audits the firewall's security, and it can reach every setting FortiOS has. It was built and tested against a FortiGate-VM on the **free permanent evaluation license** fronting a k3s cluster on Proxmox, so it knows that license's limits and FortiOS 7.6's quirks, and it can connect the firewall to the cluster and to the hypervisor around it. Licensed VMs and hardware units are supported too.
+**fortigate-mcp-server** lets Claude (or any [MCP](https://modelcontextprotocol.io) client) run a Fortinet FortiGate through the FortiOS REST API: firewall policies, NAT and port forwards, DNS and DHCP, VLANs and zones, application control, inspection, IPsec and SD-WAN, routing, live traffic and logs, administrators and certificates, and the config lifecycle (revisions, diffs, restore, firmware). It also audits the firewall's security, and it can reach every setting FortiOS has. One server can manage several FortiGates, over stdio or Streamable HTTP. It was built and tested against a FortiGate-VM on the **free permanent evaluation license** fronting a k3s cluster on Proxmox, so it knows that license's limits and FortiOS 7.6's quirks, and it can connect the firewall to the cluster and to the hypervisor around it. Licensed VMs and hardware units are supported too.
 
 <p align="center"><img src="docs/demo.svg" alt="A Claude Code session: top bandwidth users labelled with their Proxmox VM, a Kubernetes Ingress hostname synced into FortiGate DNS, and a port forward refused before anything was created" width="100%"></p>
 
@@ -20,9 +20,12 @@
 - **Built for the free FortiGate-VM.** The permanent evaluation license allows 3 policies, 3 interfaces and 3 static routes, has no FortiGuard services and runs in low-encryption mode. `get_license_limits` shows what is used; port forwards attach to existing policies instead of needing new ones; service groups fold several ports into one policy; and this README says what does not work there (deep inspection) before you lose an afternoon to it.
 - **It knows FortiOS 7.6's traps.** VIPs cannot share a policy with ordinary addresses, app-control profiles start with a catch-all pass rule, DHCP reservations need `action=reserved`, `vci-match` silently ignores normal clients, and local DNS zones cannot hold wildcards. The tools check for these up front and say so plainly. See [FortiOS 7.6 field notes](#fortios-76-field-notes).
 - **It speaks your infrastructure.** Optional integrations read your k3s cluster (Ingress hostnames become FortiGate DNS records; node IPs keep the address objects your policies use in sync) and your Proxmox VE host (every IP and MAC in leases, sessions, FortiView and logs gets the name of the VM behind it).
-- **Safe by default.** A read-only switch refuses every write before it leaves your machine; TLS certificates are verified; tool arguments are checked against their schema before anything is sent; sync tools dry-run first; license activation needs `confirm=true`; a failed port forward rolls itself back; credentials come from the environment (or your keychain), never from tool arguments.
+- **Safe by default.** A read-only switch refuses every write before it leaves your machine; TLS certificates are verified; tool arguments are checked against their schema before anything is sent; sync tools, local-in policies, ACME and firmware upgrades dry-run first; reboots, restores, key rotation and other irreversible steps need `confirm=true`; a local-in rule that would lock you out is refused; a failed port forward rolls itself back; every tool carries MCP annotations (read-only, destructive) so clients can decide what to auto-approve; credentials come from the environment (or your keychain), never from tool arguments.
+- **Day-two operations with a safety net.** `policy_lookup` and `route_lookup` answer "why is this blocked?" from FortiOS's own lookup. Config revisions can be saved, diffed (secrets masked) and restored; reboots and firmware upgrades check the upgrade path and save a local backup first, and every one of them waits for `confirm=true`.
+- **One server, many FortiGates, local or remote.** `FORTIGATE_DEVICES` lists several FortiGates (an HA pair, lab beside production), each with its own read-only switch, and every tool takes a `device` argument. Run it over stdio on your laptop, or over Streamable HTTP behind a bearer token next to the firewall.
+- **Load only what you need.** 180 tools in 23 toolsets; `FORTIGATE_TOOLSETS=firewall,nat,logs` keeps the client's context small, and read-only mode hides the tools that could only fail.
 - **Errors that explain.** FortiOS hides the reason for a failure in the response body (`cli_error`). Every error message includes it, so "HTTP 500" becomes "Addresses/groups cannot be mixed with virtual IPs".
-- **Tested against a real FortiGate.** Every tool was run against FortiOS 7.6.7 on a FortiGate-VM, on top of a unit-test suite that runs in CI on Python 3.10 to 3.14.
+- **Tested against a real FortiGate.** An opt-in live suite (`FORTIGATE_LIVE=1 uv run pytest -m live`) runs every read tool against a FortiGate-VM in read-only mode; it last passed on FortiOS 7.6.7. The unit-test suite runs in CI on Python 3.10 to 3.14.
 
 <p align="center"><img src="docs/architecture.svg" alt="Claude talks MCP to fortigate-mcp-server, which calls the FortiGate REST API and optionally reads k3s and Proxmox; guard rails sit before every write" width="100%"></p>
 
@@ -58,7 +61,7 @@ claude mcp add fortigate --scope user \
   -e FORTIGATE_HOST=192.168.1.99 \
   -e FORTIGATE_API_TOKEN=your-token \
   -e FORTIGATE_READ_ONLY=true \
-  -- uvx --from git+https://github.com/ry-ops/fortigate-mcp-server@v1.1.3 fortigate-mcp-server
+  -- uvx --from git+https://github.com/ry-ops/fortigate-mcp-server@v2.0.0 fortigate-mcp-server
 ```
 
 On macOS you can keep the token in your Keychain instead of in Claude's config:
@@ -67,7 +70,7 @@ On macOS you can keep the token in your Keychain instead of in Claude's config:
 security add-generic-password -a mcp-api -s fortigate-api-token -w   # paste the token when asked
 
 claude mcp add fortigate --scope user -e FORTIGATE_HOST=192.168.1.99 -e FORTIGATE_READ_ONLY=true -- \
-  sh -c 'FORTIGATE_API_TOKEN="$(security find-generic-password -a mcp-api -s fortigate-api-token -w)" exec uvx --from git+https://github.com/ry-ops/fortigate-mcp-server@v1.1.3 fortigate-mcp-server'
+  sh -c 'FORTIGATE_API_TOKEN="$(security find-generic-password -a mcp-api -s fortigate-api-token -w)" exec uvx --from git+https://github.com/ry-ops/fortigate-mcp-server@v2.0.0 fortigate-mcp-server'
 ```
 
 **TLS.** The server verifies the FortiGate's certificate by default. A factory certificate won't pass, so either:
@@ -83,7 +86,7 @@ Trusting the FortiGate's own `Fortinet_CA_SSL` doesn't work on evaluation VMs: i
   "mcpServers": {
     "fortigate": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/ry-ops/fortigate-mcp-server@v1.1.3", "fortigate-mcp-server"],
+      "args": ["--from", "git+https://github.com/ry-ops/fortigate-mcp-server@v2.0.0", "fortigate-mcp-server"],
       "env": {
         "FORTIGATE_HOST": "192.168.1.99",
         "FORTIGATE_API_TOKEN": "your-token",
@@ -115,6 +118,9 @@ Start read-only and look around:
 - *"Which HTTPS sites did 192.168.150.11 visit in the last few minutes?"*
 - *"Run a hardening audit and tell me what to fix first."*
 - *"Here's a Fortinet PSIRT advisory. Is this FortiGate affected, and do the logs show anything?"*
+- *"Would 10.0.0.5 reach 8.8.8.8 on port 443? Which policy and route would it use?"*
+- *"What changed since the last saved config revision?"*
+- *"Are all my IPsec tunnels and SD-WAN members healthy?"*
 - *"Back up the running config."* (allowed in read-only mode; it writes a local file)
 
 When you want Claude to make changes, set `FORTIGATE_READ_ONLY=false`.
@@ -567,7 +573,7 @@ stdio is the default and the right choice when Claude and the server run on the 
 ```bash
 export FORTIGATE_MCP_TRANSPORT=http
 export FORTIGATE_MCP_HTTP_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
-uvx --from git+https://github.com/ry-ops/fortigate-mcp-server fortigate-mcp-server
+uvx --from git+https://github.com/ry-ops/fortigate-mcp-server@v2.0.0 fortigate-mcp-server
 # Streamable HTTP on http://127.0.0.1:8765/mcp (bearer token required)
 
 claude mcp add --transport http fortigate http://127.0.0.1:8765/mcp \
@@ -583,10 +589,15 @@ Every request without the token gets 401. The server listens on loopback unless 
 | `FORTIGATE_READ_ONLY=true` | The client refuses every POST, PUT and DELETE before it reaches the FortiGate. The only exception is `backup_config`, whose POST only reads. Tools that can only write aren't listed at all, so they don't take up the client's context; tools that dry-run by default (`set_config`, the sync tools) stay, as does `fortigate_api` for GETs. Pair it with a read-only admin profile so FortiOS enforces the same thing. |
 | TLS verification | Certificates are verified by default (`FORTIGATE_VERIFY_SSL`, `PROXMOX_VERIFY_SSL`), optionally against your own CA bundle. Turning it off prints a warning at startup. |
 | Argument validation | Every tool call is checked against the tool's input schema before any request is made. |
-| Dry runs | `set_config`, `k8s_sync_ingress_dns` and `k8s_sync_node_addresses` show their plan unless `dry_run=false`. `set_config` also validates every field against the FortiGate's own schema first. |
-| Confirmation | `activate_vm_eval_license` reboots the FortiGate, so it requires `confirm=true`, and does nothing on a licensed VM. |
-| Checks before writes | `create_port_forward` checks the target policy's interface and destinations before creating the VIP; wildcard DNS records and edits to read-only built-in profiles are refused up front. |
-| Rollback | A VIP that its policy refuses is deleted again, so nothing is left half-done. |
+| Per-device read-only | With `FORTIGATE_DEVICES`, each FortiGate has its own `read_only`; `FORTIGATE_READ_ONLY=true` still applies to all of them. |
+| Tool annotations | Every tool declares `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so a client can auto-approve reads and ask before deletes. |
+| Dry runs | `set_config`, `set_syslog_target`, `set_admin_mfa`, `update_fortiguard`, `create_local_in_policy`, `update_local_in_policy`, `request_acme_certificate`, `upgrade_firmware` and the Kubernetes sync tools show their plan unless `dry_run=false`. `set_config` also validates every field against the FortiGate's own schema first. |
+| Confirmation | Steps that are hard to undo need `confirm=true`: `reboot_fortigate`, `restore_config_revision`, `upgrade_firmware`, `rotate_api_key`, `use_admin_certificate`, clearing every session, creating a super_admin, deleting an admin, running an automation stitch's actions, and `activate_vm_eval_license` (which also does nothing on a licensed VM). |
+| Backups first | `restore_config_revision`, `reboot_fortigate` and `upgrade_firmware` save a local backup before they act. |
+| Checks before writes | `create_port_forward` checks the target policy's interface and destinations before creating the VIP; local-in deny rules that would cut off admin access are refused (`allow_lockout=true` overrides); `delete_admin` refuses the server's own account and the last super_admin; `create_admin` needs trusted hosts; `upgrade_firmware` checks the image is newer and on the upgrade path; wildcard DNS records and edits to read-only built-in profiles are refused up front. |
+| Rollback | A VIP that its policy refuses is deleted again, and `delete_port_forward` checks every policy before it changes any and restores them if a later step fails, so nothing is left half-done. |
+| Backups on disk | `backup_config` writes only inside `FORTIGATE_BACKUP_DIR`, with mode 600, and never overwrites a file unless asked. |
+| HTTP transport | Every request needs the bearer token (32+ characters, compared in constant time); loopback by default, and no plain HTTP on another address without TLS or an explicit opt-in. |
 | Secrets | API tokens and the FortiCloud login come from environment variables (or a keychain, see the quick start), never from tool arguments, so they do not end up in chat transcripts. |
 
 ## FortiOS 7.6 field notes
@@ -636,12 +647,12 @@ Variables can also go in a `.env` file next to the server; see [`.env.example`](
 |---|---|---|
 | FortiOS | 7.6.7 (build 3704), FortiGate-VM on KVM/Proxmox, permanent evaluation license | Other 7.6 builds and licensed FortiGate-VMs or appliances. 7.4 and older have not been tested; a few endpoints differ (see the field notes). |
 | Python | 3.10, 3.11, 3.12, 3.13, 3.14 (CI) | |
-| MCP clients | Claude Code | Claude Desktop and other stdio MCP clients |
+| MCP clients | Claude Code | Claude Desktop and other MCP clients over stdio or Streamable HTTP |
 | Integrations | k3s v1.36 with Traefik; Proxmox VE 9.2 | Other Kubernetes distributions (standard Ingress); Proxmox VE 8.x |
 
 ## Releases and versioning
 
-Versions follow [Semantic Versioning](https://semver.org). Every release is tagged and listed on the [releases page](https://github.com/ry-ops/fortigate-mcp-server/releases), and [CHANGELOG.md](CHANGELOG.md) records what changed. Pin a release with `git+https://github.com/ry-ops/fortigate-mcp-server@v1.1.3`; drop the `@v…` to track `main`. The version is in `pyproject.toml` and `fortigate_mcp.__version__`.
+Versions follow [Semantic Versioning](https://semver.org). Every release is tagged and listed on the [releases page](https://github.com/ry-ops/fortigate-mcp-server/releases), and [CHANGELOG.md](CHANGELOG.md) records what changed. Pin a release with `git+https://github.com/ry-ops/fortigate-mcp-server@v2.0.0`; drop the `@v…` to track `main`. The version is in `pyproject.toml` and `fortigate_mcp.__version__`. Pushing a `v*` tag runs the release workflow, which checks that the tag, `pyproject.toml`, this README's pin and the changelog agree, runs the tests and publishes the GitHub release with the changelog section as its notes. Upgrading from 1.x? See [the 2.0.0 notes](CHANGELOG.md#200---2026-12-06) for the few breaking changes.
 
 ## Development
 
@@ -649,11 +660,13 @@ Versions follow [Semantic Versioning](https://semver.org). Every release is tagg
 uv sync
 uv run pytest
 uv run ruff check .
+uv run ruff format --check .
+FORTIGATE_LIVE=1 uv run pytest -m live    # read-only run against the FortiGate in your .env
 python3 scripts/gen_tool_catalog.py        # refresh the tool catalog above
 python3 scripts/build_demo_svg.py          # rebuild docs/demo.svg
 ```
 
-CI runs ruff, the tests on Python 3.10 to 3.14, and a check that the tool catalog matches the code. Each tool module (`fortigate_mcp/tools/*.py`) has a `TOOLS` list and a `handle()` function; `server.py` registers them, and the Kubernetes and Proxmox modules only when configured.
+CI runs `ruff check`, `ruff format --check`, the tests on Python 3.10 to 3.14, and a check that the tool catalog matches the code. Each tool module (`fortigate_mcp/tools/*.py`) has a `TOOLS` list and a `handle()` function; `server.py` registers them, and the Kubernetes and Proxmox modules only when configured.
 
 ## Related
 

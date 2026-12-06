@@ -1,9 +1,12 @@
 # Roadmap
 
-The work list for fortigate-mcp-server. Items come from a full review on 2026-12-05 of v1.1.3
-(92 tools, 130 tests passing, 83% line coverage, `ruff check` clean) and from a comparison of the
-tools against the FortiOS 7.6 REST API (`/api/v2/cmdb`, `/api/v2/monitor`, `/api/v2/log`,
-`/api/v2/service`).
+The work list for fortigate-mcp-server.
+
+**Status on 2026-12-06 (v2.0.0):** 180 tools in 23 toolsets, MCP resources and prompts, several
+FortiGates per server, stdio and Streamable HTTP; 235 unit tests passing, `ruff check` and
+`ruff format --check` clean. Every item of the 2026-12-05 review of v1.1.3 (92 tools, 130 tests)
+has shipped except the three under **Next**; each one was checked against the code for this
+release (see **Review items: verified**).
 
 When an item ships, move it to **Done** with the PR number and release.
 
@@ -17,119 +20,93 @@ client can hold in context. So the aim is:
 - a **dedicated tool** wherever the generic path is unsafe, needs several calls, or hits a FortiOS
   trap the server can check up front (the pattern of `create_port_forward` and `add_dhcp_reservation`);
 - the **generic tools** for everything else, with good `search_api` results;
-- **toolsets** (see Improvements) so adding domains doesn't grow every session's tool list.
+- **toolsets** (`FORTIGATE_TOOLSETS`) so adding domains doesn't grow every session's tool list.
 
 ---
 
 ## Next
 
-Everything in the 2026-12-05 review except the items below has shipped (see **Done**).
+### Blocked or waiting on the owner
 
-1. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works.
-2. **PyPI publishing** (part of improvement 14), so `uvx fortigate-mcp-server` works without the
-   git URL. Needs a PyPI project and trusted-publisher setup by the owner.
+1. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works
+   (it answers 404 on 7.6.7 evaluation).
+2. **PyPI publishing** (the rest of engineering item 14), so `uvx fortigate-mcp-server` works
+   without the git URL. Needs a PyPI project and trusted-publisher setup by the owner; the release
+   workflow already builds the wheel and sdist.
 3. **HA failover.** FortiOS 7.6 has no REST endpoint for it (`execute ha failover set` is CLI
-   only); `get_ha_sync_status` covers the read side.
+   only); `get_ha_status` and `get_ha_sync_status` cover the read side.
+4. **Verify on a licensed unit.** The licensed-only paths (FortiGuard services, IPS, Security
+   Rating, HA) are tested against fixtures, not hardware. A read-only live run on a licensed
+   FortiGate would let the README drop its "not yet verified" note.
+
+### Candidate dedicated tools (phase 8)
+
+From the **Gaps** column of the coverage table below. None is started; all are reachable today
+through the generic tools.
+
+| Area | Tool idea | Why a dedicated tool |
+|---|---|---|
+| Firewall policies | IPv6 fields (`srcaddr6`/`dstaddr6`) on `create_firewall_policy`/`update_firewall_policy` | addresses6 exist but a policy can't reference them without `set_config` |
+| Firewall policies | unused-object and shadowed-policy analysis | needs every policy and object at once |
+| Addresses | `addrgrp6` list/create/delete | pairs with `create_address6` |
+| NAT | VIP groups, static NAT without port forwarding, central SNAT | VIP traps already handled for port forwards |
+| Routing | policy route create/delete (`list_policy_routes` exists) | order matters; easy to blackhole traffic |
+| Interfaces | loopback and aggregate interfaces; traffic history | evaluation interface limit applies |
+| Users | local users (`user/local`) | passwords must never echo |
+| DNS | update a DNS zone; system DNS resolvers (`system/dns`) | `set_dns_server` covers the DNS service only |
+| IPsec | site-to-site and dial-up wizards that check both phases match | the most common VPN mistake |
+| App control | create/clone a profile | built-in profiles are read-only |
+| Logging | per-type log settings (`log/setting`), raw log download | |
+| ISDB | look up an IP or name in the Internet Service DB | licensed units |
+| IPS | sensor create/edit | licensed units |
+| Security Rating | merge into `audit_hardening` | licensed units |
+| SSL VPN | say in the audit whether 7.6.3's removal of tunnel mode applies | |
 
 ---
 
-## Bugs
+## Review items: verified
 
-### Important
+The 2026-12-05 review listed 11 bugs and 17 improvements. Each was checked in the code on
+2026-12-06; all ship in v2.0.0. The full write-ups are in this file's git history and in
+[CHANGELOG.md](CHANGELOG.md).
 
-1. **`FORTIGATE_READ_ONLY` accepts only `true`.** `fortigate_mcp/client.py:55` compares
-   against `"true"`, so `FORTIGATE_READ_ONLY=1`, `yes` or `on` all leave **writes enabled**,
-   with no warning. `*_VERIFY_SSL` already accepts all those forms. Parse it with the same
-   true/false set, refuse to start on an unknown value, and print the mode at startup (it already
-   prints "(read-only)" only when the mode is on).
-2. **`delete_port_forward` can leave things half-changed.** `fortigate_mcp/tools/nat.py:200-209`
-   checks "would this policy be left with no destination?" inside the loop, after it has already
-   rewritten the earlier policies. If the second policy fails that check (or any PUT fails), the VIP
-   is detached from some policies and still exists. Check every policy before the first write, and
-   restore the policies already changed when a later step fails, as `create_port_forward` does.
-   `_policies_using` also misses policies that reach the VIP through a VIP group (`firewall/vipgrp`).
-3. **`backup_config` writes anywhere, world-readable, even in read-only mode.**
-   `fortigate_mcp/tools/system.py:486-487` writes to any `output_path` the model passes,
-   overwrites existing files, and uses the default umask (usually 0644). The file holds admin
-   password hashes and encrypted keys, and the tool is allowed in read-only mode. Write with mode
-   0600, refuse to overwrite unless asked, and keep backups under a configured directory
-   (`FORTIGATE_BACKUP_DIR`, default the current directory) instead of taking arbitrary paths.
+### Bugs
 
-### Minor
+| # | Item | PR | Where it is now |
+|---|---|---|---|
+| 1 | `FORTIGATE_READ_ONLY` accepted only `true` | #5 | `client.py`: parsed with `env_flag`; an unknown value fails closed and stops startup |
+| 2 | `delete_port_forward` could leave things half-changed; VIP groups missed | #5 | `tools/nat.py`: checks every policy first, restores on failure, refuses VIPs in a `vipgrp` |
+| 3 | `backup_config` wrote anywhere, world-readable | #5 | `tools/system.py`: `FORTIGATE_BACKUP_DIR`, mode 600, `O_EXCL` unless `overwrite=true` |
+| 4 | `add_app_control_rule` checked `position` after the POST | #9 | `tools/appctrl.py`: checked first, and an enum |
+| 5 | `update_address` couldn't change type | #9 | `tools/firewall.py`: subnet sets `ipmask`; mixed or half ranges refused |
+| 6 | `move_firewall_policy` tested by truthiness | #9 | `tools/firewall.py`: `is not None` |
+| 7 | FortiView filters built by string interpolation | #9 | `tools/traffic.py`: JSON-encoded |
+| 8 | `insecure-skip-tls-verify` was silent | #9 | `integrations/kube.py`: warns at startup |
+| 9 | Schema caches never expired | #9 | `tools/config.py`: `SCHEMA_TTL` one hour |
+| 10 | `fortigate_api` didn't mask secrets | #9 | `tools/raw.py`: `ENC ...` shown as `<set>` |
+| 11 | Enumerations were free text | #8 | JSON-schema `enum`s throughout |
 
-4. **`add_app_control_rule` checks `position` after it has created the rule**
-   (`fortigate_mcp/tools/appctrl.py:176-180`). An invalid position leaves a new rule at the bottom
-   and returns an error. Check it before the POST, or make `position` an enum in the schema.
-5. **`update_address` can't change an address's type.** `_address_body`
-   (`fortigate_mcp/tools/firewall.py:261-269`) sets `type` for ranges and FQDNs but never back to
-   `ipmask` when `subnet` is given, so turning a range into a subnet sends an inconsistent body.
-   `start_ip` without `end_ip` sends `end-ip: null`.
-6. **`move_firewall_policy` tests `before`/`after` by truthiness**
-   (`fortigate_mcp/tools/firewall.py:331`). Use `is not None`.
-7. **FortiView filters are built by string interpolation** (`fortigate_mcp/tools/traffic.py:55`):
-   a value with a quote breaks the filter. Build it with `json.dumps`.
-8. **`insecure-skip-tls-verify` in the kubeconfig turns TLS checks off silently**
-   (`fortigate_mcp/integrations/kube.py:58`). FortiGate and Proxmox print a warning in the same
-   case; the Kubernetes client should too.
-9. **The schema caches never expire** (`_cmdb_index`, `_monitor_index`, `_schema` in
-   `fortigate_mcp/tools/config.py`). After a firmware upgrade in a long session they describe the
-   old firmware. Key them on the firmware build from `system/status`, or add a TTL.
-10. **`fortigate_api` doesn't mask secrets the way `get_config` does** (`fortigate_mcp/tools/raw.py`).
-    A GET through it returns `ENC ...` values that `get_config` shows as `<set>`. Apply the
-    same masking to cmdb GETs.
-11. **Enumerations are free-text strings.** `action`, `mode`, `report_by`, `sort_by`,
-    `position`, `log_type`, `source` and others are `"type": "string"` and checked by hand in
-    each handler. Make them JSON-schema `enum`s so clients see the choices and `jsonschema`
-    rejects bad values before any request.
+### Improvements
 
----
-
-## Improvements
-
-### MCP protocol
-
-1. **Tool annotations.** No tool sets `readOnlyHint`, `destructiveHint`, `idempotentHint` or
-   `openWorldHint`. Clients use them to decide what to auto-approve. Every list/get/audit tool is
-   read-only; every delete is destructive.
-2. **Hide write tools in read-only mode.** With `FORTIGATE_READ_ONLY=true` all 92 tools are still
-   listed and the write ones fail when called. Listing only the tools that can work saves context
-   and avoids failed calls. `backup_config` stays.
-3. **Toolsets.** `FORTIGATE_TOOLSETS=firewall,nat,logs,...` to load only some modules. This is what
-   lets the coverage phases below add tools without growing every session.
-4. **Structured output.** Return `structuredContent` with an `outputSchema` for the main read
-   tools (policies, sessions, audits) instead of only JSON text.
-5. **Resources.** Expose the config backup, the cmdb/monitor schema index and the hardening audit as
-   MCP resources, so clients can attach them without a tool call.
-6. **Prompts.** Ship the workflows the README describes as MCP prompts: "harden this FortiGate",
-   "check against this PSIRT advisory" (`docs/threat-hunting.md`), "zero to firewall".
-7. **Multiple FortiGates.** One server per FortiGate today. A `FORTIGATE_DEVICES` config (name →
-   host/token/vdom) plus a `device` argument would cover HA pairs and lab-plus-production.
-8. **Streamable HTTP transport** as an option beside stdio, for running the server next to the
-   firewall instead of on the laptop.
-
-### Engineering
-
-9. **Formatting.** `ruff format --check` reports 35 of 48 files unformatted. Format once in its own
-   PR and add `ruff format --check` to CI.
-10. **Test coverage.** Lowest: `dns_dhcp.py` 60%, `kube.py` 63%, `appctrl.py` 64%, `pve.py`
-    (integration) 65%, `server.py` 66%, `firewall.py` 70%. Bugs 2, 4 and 5 sit in untested paths.
-    Add tests for each bug fix, and a server-level test that every tool's schema validates.
-11. **Retries.** The client doesn't retry on connection errors, 429 or 503 (FortiOS returns 503
-    while busy, for example during a FortiGuard update). Add a small retry with backoff for GETs only.
-12. **Parallel Proxmox lookups.** `ProxmoxLookup.by_mac` reads every VM's config one at a time.
-    Use `asyncio.gather` with a small semaphore.
-13. **Kubernetes list paging.** `nodes`, `load_balancers` and `ingress_hosts` read one page; use
-    `limit`/`continue` for large clusters.
-14. **Release workflow.** Releases and tags are made by hand, and the README pins `@v1.1.3`. Add a
-    tag-triggered release workflow and a check that the README pin matches `pyproject.toml`.
-    Consider publishing to PyPI so `uvx fortigate-mcp-server` works without the git URL.
-15. **Live test suite.** "Every tool was run against FortiOS 7.6.7" is a manual claim. Add an
-    opt-in `pytest -m live` suite (read-only by default) that runs against a FortiGate-VM from the
-    environment, and record the firmware it last passed on.
-16. **ADR numbering.** `docs/adr/` has only 0002. Add 0001 (the original architecture: the module
-    registry, read-only guard, schema-driven tools) or note why it is missing.
-17. **Dependabot config.** Dependency PRs arrive (#2) but there is no `.github/dependabot.yml`.
-    Add one for `uv` and `github-actions` with grouping, so the setup is in the repo.
+| # | Item | PR | Status |
+|---|---|---|---|
+| 1 | Tool annotations | #8 | Done (`registry.py`) |
+| 2 | Hide write tools in read-only mode | #8 | Done |
+| 3 | Toolsets (`FORTIGATE_TOOLSETS`) | #8 | Done |
+| 4 | Structured output | #16 | Done |
+| 5 | Resources | #16 | Done (`fortigate://status`, `audit/hardening`, `schema/index`, `config/running`) |
+| 6 | Prompts | #16 | Done (`harden_fortigate`, `check_advisory`, `troubleshoot_flow`, `zero_to_firewall`) |
+| 7 | Multiple FortiGates | #22 | Done (`FORTIGATE_DEVICES`, `device` argument, `list_devices`) |
+| 8 | Streamable HTTP transport | #21 | Done (`http.py`, bearer token, loopback by default) |
+| 9 | `ruff format` and CI check | #7 | Done |
+| 10 | Test coverage | #10 | Done (130 → 235 tests; a test per bug fix) |
+| 11 | GET retries | #10 | Done (`client.py`: 429, 503, connection errors; never writes) |
+| 12 | Parallel Proxmox lookups | #9 | Done (`integrations/pve.py`: semaphore of 8) |
+| 13 | Kubernetes list paging | #9 | Done (`integrations/kube.py`: `limit`/`continue`) |
+| 14 | Release workflow | #10 | Done, except PyPI (see **Next**) |
+| 15 | Live test suite | #10 | Done (`tests/live`, last passed on FortiOS 7.6.7) |
+| 16 | ADR numbering | #10 | Done (`docs/adr/0001-architecture.md`) |
+| 17 | Dependabot config | #6 | Done (`.github/dependabot.yml`, `uv` and GitHub Actions, grouped) |
 
 ---
 
@@ -141,7 +118,7 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 | Area | API | Status | Gaps worth a dedicated tool |
 |---|---|---|---|
 | System status, license, resources | monitor system/status, license/status, resource/usage | Dedicated | — |
-| Interfaces | cmdb system/interface, monitor system/interface | Partial (VLANs, zones) | loopback, aggregate; interface traffic history |
+| Interfaces | cmdb system/interface, monitor system/interface | Partial (update, status, VLANs, zones) | loopback, aggregate; interface traffic history |
 | Admins and API users | cmdb system/admin, api-user, accprofile | Dedicated | — |
 | Firewall policies | cmdb firewall/policy, monitor firewall/policy | Partial (lookup, counters) | IPv6 fields (`srcaddr6`/`dstaddr6`, merged into firewall/policy in 7.x); unused-object and shadowed-policy analysis |
 | Addresses and services | firewall/address, addrgrp, service/custom, service/group | Partial (`address6`, services, schedules) | `addrgrp6` |
@@ -152,7 +129,7 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 | Traffic shaping | firewall.shaper/*, firewall/shaping-policy | Dedicated | — |
 | Routing (static) | router/static, monitor router/ipv4 | Dedicated (incl. IPv6, policy routes read, lookup) | policy route create/delete |
 | Dynamic routing | router/bgp, ospf, rip, prefix-list, route-map; monitor router/bgp/*, ospf/* | Partial (neighbour status) | — (config through generic tools) |
-| SD-WAN | system/sdwan; monitor virtual-wan/health-check, members, sla-log | Partial (status) | — |
+| SD-WAN | system/sdwan; monitor virtual-wan/health-check, members, sla-log | Partial (members and SLA status) | — |
 | IPsec VPN | vpn.ipsec/phase1-interface, phase2-interface; monitor vpn/ipsec | Partial (status, up/down) | site-to-site and dial-up wizards that check both phases match |
 | SSL VPN | vpn.ssl/settings, monitor vpn/ssl | Partial (sessions, disconnect; audited) | Note: 7.6.3 removed SSL VPN tunnel mode on some models; the audit should say whether it applies |
 | Users and authentication | user/local, group, ldap, radius, saml, fsso; monitor user/firewall, banned | Partial (firewall users, deauth, banned IPs) | local users |
@@ -168,7 +145,7 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 | Config lifecycle | monitor system/config/backup, restore, config-revision | Dedicated (shutdown left to the generic tools) | — |
 | Automation | system/automation-stitch, -trigger, -action | Dedicated | — |
 | SNMP, NTP, email, alerts | system.snmp/*, system/ntp, email-server, alertemail | Generic (NTP audited) | — (generic tools are enough) |
-| VDOMs | system/vdom, system/settings | Partial (`list_vdoms`) | — the `vdom` argument exists on every tool but nothing lists them |
+| VDOMs | system/vdom, system/settings | Partial (`list_vdoms`, a `vdom` argument on every tool) | — |
 | Security Fabric | system/csf, monitor system/csf | Generic | — |
 | Security Rating | /api/v2/service/security-rating | Partial (run, results) | merge it with `audit_hardening` (licensed) |
 | Packet capture and sniffer | /api/v2/service/sniffer, firewall/sniffer | None | start/stop a capture and download the pcap, with a size limit. `monitor system/sniffer` answers 404 on 7.6.7 (evaluation); needs a unit where it works |
@@ -177,23 +154,28 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 
 ### Coverage phases
 
-- **Phase 1 (daily operations):** `policy_lookup`, `clear_sessions`, `reset_policy_stats`,
-  `update_static_route`, `update_service`/`get_service`, `update_port_forward`,
-  `update_dns_record`, `list_vdoms`.
-- **Phase 2 (access and identity):** local-in policy CRUD with a lockout guard, admin and API-user
-  management (key rotation), authenticated users and banned IPs.
-- **Phase 3 (connectivity):** IPsec tunnel status and control, SD-WAN status, BGP/OSPF neighbor
-  status, IPv6 addresses, policies and routes.
+- **Phase 1 (daily operations):** `policy_lookup`, `route_lookup`, `clear_sessions`,
+  `reset_policy_stats`, `update_static_route`, `update_service`/`get_service`,
+  `update_port_forward`, `update_dns_record`, `list_vdoms`. Shipped.
+- **Phase 2 (access and identity):** local-in policy CRUD with a lockout guard, API users and key
+  rotation, authenticated users and banned IPs. Shipped.
+- **Phase 3 (connectivity):** IPsec tunnel status and control, SD-WAN status, BGP/OSPF neighbour
+  status, IPv6 addresses and routes, policy routes (read). Shipped; IPv6 policy fields are in phase 8.
 - **Phase 4 (protection on any license):** external threat feeds, web filter URL lists and DNS
-  filter domain lists, ACME admin certificate.
+  filter domain lists, ACME admin certificate. Shipped.
 - **Phase 5 (lifecycle):** config revisions and diff, restore, reboot, firmware upgrade (all with
-  `confirm` and a backup first), packet capture, Security Rating.
+  `confirm` and a backup first), Security Rating. Shipped except packet capture (blocked).
+- **Phase 6 (infrastructure):** VLANs, zones, DHCP servers and lease revocation, IP pools,
+  schedules, traffic shapers and shaping policies. Shipped.
+- **Phase 7 (administration):** admins (create, delete, guarded), SSL VPN sessions, automation
+  stitches, HA sync check, CSR and certificate import. Shipped.
+- **Phase 8 (candidates):** see **Next**.
 
 ---
 
 ## Done
 
-All in the next release (after v1.1.3). PRs are stacked; merge in order.
+Released in **v2.0.0** (2026-12-06).
 
 | PR | What |
 |---|---|
@@ -210,7 +192,9 @@ All in the next release (after v1.1.3). PRs are stacked; merge in order.
 | #14 | Coverage phase 4: threat feeds, URL and DNS lists, ACME |
 | #15 | Coverage phase 5: revisions, diff, restore, reboot, firmware, Security Rating (no packet capture) |
 | #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
+| #17 | Roadmap: shipped items moved to Done |
 | #18 | Coverage phase 6: VLANs, zones, DHCP servers, IP pools, schedules, traffic shaping |
+| #19 | GitHub Actions updates (Dependabot), applied to the release workflow too |
+| #20 | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |
 | #21 | Improvement 8: Streamable HTTP transport with a bearer token, loopback by default |
 | #22 | Improvement 7: several FortiGates (`FORTIGATE_DEVICES`, a `device` argument on every tool, per-device read-only) |
-| #20 | Coverage phase 7: admins, SSL VPN sessions, automation stitches, HA sync, CSR and certificate import |

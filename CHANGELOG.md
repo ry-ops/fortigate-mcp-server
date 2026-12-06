@@ -6,134 +6,32 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Added
-- Several FortiGates from one server: `FORTIGATE_DEVICES` names a YAML/JSON file of devices
-  (host, token or session credentials from environment variables, VDOM, TLS verification,
-  read-only). Every tool then takes an optional `device` argument, and `list_devices` shows them
-  (`check=true` contacts each). Each device has its own read-only switch under the global
-  `FORTIGATE_READ_ONLY` floor; inline secrets need a `chmod 600` file. Without the variable nothing
-  changes.
+## [2.0.0] - 2026-12-06
 
-### Added
-- Streamable HTTP transport (`FORTIGATE_MCP_TRANSPORT=http`) beside stdio. Every request needs the
-  bearer token in `FORTIGATE_MCP_HTTP_TOKEN` (32+ characters, compared in constant time). It
-  listens on loopback by default and refuses a non-loopback address over plain HTTP unless TLS is
-  configured or `FORTIGATE_MCP_ALLOW_PLAINTEXT=true` says a TLS proxy is in front.
+The largest release so far: 92 tools in 1.1.3, 180 now, in 23 toolsets, plus MCP resources and
+prompts, several FortiGates from one server and a Streamable HTTP transport. It is a major version
+because a few changes can break an existing setup; check the list below before you upgrade.
 
-### Added
-- Administration tools (coverage phase 7), in a new `admin` toolset:
-  - `list_admins`, `create_admin` (trusted hosts required, password policy checked, generated
-    password forced to change, super_admin needs `confirm`), `delete_admin` (refuses the server's
-    own account and the last super_admin).
-  - `list_ssl_vpn_sessions`, `disconnect_ssl_vpn_session`.
-  - `list_automation_stitches` (with trigger counts), `test_automation_stitch` (previews the
-    actions; runs them with `confirm`).
-  - `get_ha_sync_status`: compares cluster members' configuration checksums.
-  - `generate_csr`, `import_certificate` (PEM pair, PKCS#12 or a signed CSR, read from local
-    files that must look like certificates; contents never echoed), `import_ca_certificate`.
+### Upgrading from 1.1.3
+- `backup_config` takes `filename` (inside `FORTIGATE_BACKUP_DIR`) instead of `output_path`, and
+  won't overwrite a file unless `overwrite=true`.
+- `FORTIGATE_READ_ONLY` must be a recognised true/false value (`true`/`false`, `1`/`0`,
+  `yes`/`no`, `on`/`off`). Anything else now stops the server at startup.
+- In read-only mode, tools that can only write are no longer listed, so a client that called them
+  to get the "read-only" error won't find them.
+- An unknown name in `FORTIGATE_TOOLSETS` stops the server at startup.
+- Arguments with a fixed set of values are JSON-schema enums; a value outside the set is refused
+  before any request instead of being passed to FortiOS.
 
-### Added
-- Infrastructure tools (coverage phase 6), in a new `infrastructure` toolset: `create_vlan` and
-  `delete_vlan` (evaluation interface limit checked), zones (`list_zones`, `create_zone`,
-  `update_zone`, `delete_zone`; names the policies that keep an interface out of a zone),
-  `create_dhcp_server` (range checked against the interface subnet), `delete_dhcp_server`,
-  `revoke_dhcp_leases`, IP pools, schedules, traffic shapers and shaping policies.
-
-### Changed
-- ROADMAP.md: shipped items moved to **Done**, the API coverage table updated, and what is left
-  listed under **Next**.
-
-### Added
-- MCP resources (`fortigate://status`, `fortigate://audit/hardening`, `fortigate://schema/index`,
-  `fortigate://config/running` with secrets masked) and prompts (`harden_fortigate`,
-  `check_advisory`, `troubleshoot_flow`, `zero_to_firewall`).
-- Structured tool output: every result is also returned as `structuredContent`, and the audits,
-  `policy_lookup` and `get_system_status` declare an `outputSchema`.
-
-### Fixed
-- `policy_lookup` and `route_lookup` were hidden in read-only mode because the registry took them
-  for writes. The live suite now checks that every tool it has arguments for really runs.
-
-### Added
-- Lifecycle tools (coverage phase 5), in a new `lifecycle` toolset: `list_config_revisions`,
-  `save_config_revision`, `diff_config_revisions` (unified diff against another revision or the
-  running config, secrets masked), `restore_config_revision` and `reboot_fortigate` (both need
-  `confirm=true` and save a local backup first), `upgrade_firmware` (dry-run by default; checks
-  the image is newer and on the upgrade path, backs up, needs FortiGuard and `confirm=true`),
-  `run_security_rating` and `get_security_rating`.
-
-### Added
-- Protection tools that work on any license (coverage phase 4), in a new `protection` toolset:
-  - Threat feeds: `list_threat_feeds`, `create_threat_feed`, `refresh_threat_feed`,
-    `get_threat_feed_entries`, `delete_threat_feed`.
-  - Web filter URL lists and DNS filter domain lists: `list_url_filters`,
-    `add_url_filter_entries`, `remove_url_filter_entries`, `list_dns_filters`,
-    `add_dns_filter_entries`, `remove_dns_filter_entries`. Adding creates the list if needed and
-    skips entries already present.
-  - Let's Encrypt admin certificate: `request_acme_certificate` (dry-run by default; lists the
-    DNS and port 80 requirements and warns on the evaluation license), `get_acme_status` and
-    `use_admin_certificate` (needs `confirm=true`).
-
-### Added
-- Connectivity tools (coverage phase 3), in a new `connectivity` toolset: `get_ipsec_status`
-  (flags phase 2 selectors that are down), `ipsec_tunnel_action` (up, down, reset counters),
-  `get_sdwan_status` (members and SLA health checks, with findings), `get_routing_neighbors`
-  (BGP and OSPF, flags peers that aren't Established/Full), IPv6 routes and addresses
-  (`get_routing_table6`, `list_static_routes6`, `create_static_route6`, `delete_static_route6`,
-  `list_addresses6`, `create_address6`, `delete_address6`) and `list_policy_routes`.
-
-### Added
-- Access and identity tools (coverage phase 2), in a new `identity` toolset:
-  - `list_local_in_policies`, `create_local_in_policy`, `update_local_in_policy`,
-    `delete_local_in_policy`. Create and update dry-run by default and refuse a deny rule that
-    could block admin access: one on the interface this server reaches the FortiGate through
-    (or `any`) that denies admin services from every address, or from `management_ip` when
-    given (checked against subnet and range address objects). `allow_lockout=true` overrides.
-  - `list_api_users` and `list_admin_profiles`, which say how many entries the token's profile
-    can't see; `rotate_api_key` (needs `confirm=true`; the new key is shown once).
-  - `list_firewall_users` and `deauth_firewall_users`; `list_banned_ips`, `ban_ips` and `unban_ips`.
-
-### Added
-- Daily-operations tools (coverage phase 1), in a new `operations` toolset unless noted:
-  - `policy_lookup`: which policy a flow matches, from FortiOS's own lookup; says when the
-    implicit deny drops it.
-  - `route_lookup`: which route reaches a destination.
-  - `clear_sessions`: close sessions by source, destination, ports, protocol or policy;
-    clearing all needs `confirm=true`.
-  - `reset_policy_stats`: reset one policy's counters, or all.
-  - `list_vdoms`.
-  - `update_static_route` (network), `get_service` and `update_service` (firewall),
-    `update_port_forward` (nat; refuses an `extintf` the VIP's policies don't take traffic
-    from) and `update_dns_record` (dns_dhcp; edits in place instead of delete and re-add).
-- The README tool catalog is built from the server's toolset registry, so a new toolset can't be
-  left out of it.
-
-### Added
-- GET requests are retried (three times, with backoff) on connection errors, 429 and 503, which
-  FortiOS returns while busy. Writes are never retried.
-- An opt-in live test suite (`FORTIGATE_LIVE=1 uv run pytest -m live`) runs every read tool
-  against a real FortiGate in read-only mode. Last passed on FortiOS 7.6.7.
-- A tag-triggered release workflow checks that the tag, `pyproject.toml`, the README pin and the
-  changelog agree, runs the tests, builds, and publishes the GitHub release with the changelog
-  section as notes.
-- ADR-0001 records the original architecture.
-
-### Changed
-- Proxmox lookups read VM configs in parallel (up to 8 at a time) instead of one by one.
-- Kubernetes lists (nodes, services, ingresses, IngressRoutes) follow `limit`/`continue` paging.
-
-### Fixed
-- `add_app_control_rule` checked `position` after creating the rule, so a bad value left a new
-  rule at the bottom. It is checked first.
-- `update_address` can change an address's type (range to subnet and back); a subnet now sets
-  `type: ipmask`. Giving two kinds at once, or a new range without both ends, is refused.
-- `move_firewall_policy` tests `before`/`after` by presence, not truthiness.
-- FortiView filters (`get_top_traffic`) are JSON-encoded, so a value with a quote can't break them.
-- A kubeconfig with `insecure-skip-tls-verify` now prints a warning at startup, as
-  `FORTIGATE_VERIFY_SSL=false` does.
-- Cached FortiOS schemas expire after an hour, so a firmware upgrade during a long session is noticed.
-- `fortigate_api` shows encrypted secrets (`ENC ...`) as `<set>`, as `get_config` does, and keeps
-  a query string written into `path` (it was silently dropped). A full URL in `path` is refused.
+### Security
+- `FORTIGATE_READ_ONLY` only recognised the exact value `true`: `1`, `yes` or `on` left
+  writes **enabled** without a warning. It now accepts the same forms as `*_VERIFY_SSL`, and
+  any other value stops the server at startup. The startup line always states the mode.
+- `backup_config` wrote to any path the model passed, overwrote existing files and left
+  the backup (admin password hashes, encrypted keys) world-readable. It now writes only inside
+  `FORTIGATE_BACKUP_DIR` (default: the working directory), creates the file with mode 600 and
+  refuses to overwrite one unless `overwrite=true`. **Breaking:** `output_path` is replaced
+  by `filename`.
 
 ### Added
 - MCP tool annotations on every tool: `readOnlyHint` on every list, get, search and audit tool,
@@ -147,12 +45,98 @@ All notable changes to this project are documented here. The format is based on
 - Arguments with a fixed set of values (`action`, `mode`, `report_by`, `sort_by`,
   `position`, `log_type`, `source`, `protocol`, `method` and others) are JSON-schema enums,
   so clients see the choices and bad values are refused before any request.
+- GET requests are retried (three times, with backoff) on connection errors, 429 and 503, which
+  FortiOS returns while busy. Writes are never retried.
+- An opt-in live test suite (`FORTIGATE_LIVE=1 uv run pytest -m live`) runs every read tool
+  against a real FortiGate in read-only mode. Last passed on FortiOS 7.6.7.
+- A tag-triggered release workflow checks that the tag, `pyproject.toml`, the README pin and the
+  changelog agree, runs the tests, builds, and publishes the GitHub release with the changelog
+  section as notes.
+- ADR-0001 records the original architecture.
+- Daily-operations tools (coverage phase 1), in a new `operations` toolset unless noted:
+  - `policy_lookup`: which policy a flow matches, from FortiOS's own lookup; says when the
+    implicit deny drops it.
+  - `route_lookup`: which route reaches a destination.
+  - `clear_sessions`: close sessions by source, destination, ports, protocol or policy;
+    clearing all needs `confirm=true`.
+  - `reset_policy_stats`: reset one policy's counters, or all.
+  - `list_vdoms`.
+  - `update_static_route` (network), `get_service` and `update_service` (firewall),
+    `update_port_forward` (nat; refuses an `extintf` the VIP's policies don't take traffic
+    from) and `update_dns_record` (dns_dhcp; edits in place instead of delete and re-add).
+- The README tool catalog is built from the server's toolset registry, so a new toolset can't be
+  left out of it.
+- Access and identity tools (coverage phase 2), in a new `identity` toolset:
+  - `list_local_in_policies`, `create_local_in_policy`, `update_local_in_policy`,
+    `delete_local_in_policy`. Create and update dry-run by default and refuse a deny rule that
+    could block admin access: one on the interface this server reaches the FortiGate through
+    (or `any`) that denies admin services from every address, or from `management_ip` when
+    given (checked against subnet and range address objects). `allow_lockout=true` overrides.
+  - `list_api_users` and `list_admin_profiles`, which say how many entries the token's profile
+    can't see; `rotate_api_key` (needs `confirm=true`; the new key is shown once).
+  - `list_firewall_users` and `deauth_firewall_users`; `list_banned_ips`, `ban_ips` and `unban_ips`.
+- Connectivity tools (coverage phase 3), in a new `connectivity` toolset: `get_ipsec_status`
+  (flags phase 2 selectors that are down), `ipsec_tunnel_action` (up, down, reset counters),
+  `get_sdwan_status` (members and SLA health checks, with findings), `get_routing_neighbors`
+  (BGP and OSPF, flags peers that aren't Established/Full), IPv6 routes and addresses
+  (`get_routing_table6`, `list_static_routes6`, `create_static_route6`, `delete_static_route6`,
+  `list_addresses6`, `create_address6`, `delete_address6`) and `list_policy_routes`.
+- Protection tools that work on any license (coverage phase 4), in a new `protection` toolset:
+  - Threat feeds: `list_threat_feeds`, `create_threat_feed`, `refresh_threat_feed`,
+    `get_threat_feed_entries`, `delete_threat_feed`.
+  - Web filter URL lists and DNS filter domain lists: `list_url_filters`,
+    `add_url_filter_entries`, `remove_url_filter_entries`, `list_dns_filters`,
+    `add_dns_filter_entries`, `remove_dns_filter_entries`. Adding creates the list if needed and
+    skips entries already present.
+  - Let's Encrypt admin certificate: `request_acme_certificate` (dry-run by default; lists the
+    DNS and port 80 requirements and warns on the evaluation license), `get_acme_status` and
+    `use_admin_certificate` (needs `confirm=true`).
+- Lifecycle tools (coverage phase 5), in a new `lifecycle` toolset: `list_config_revisions`,
+  `save_config_revision`, `diff_config_revisions` (unified diff against another revision or the
+  running config, secrets masked), `restore_config_revision` and `reboot_fortigate` (both need
+  `confirm=true` and save a local backup first), `upgrade_firmware` (dry-run by default; checks
+  the image is newer and on the upgrade path, backs up, needs FortiGuard and `confirm=true`),
+  `run_security_rating` and `get_security_rating`.
+- MCP resources (`fortigate://status`, `fortigate://audit/hardening`, `fortigate://schema/index`,
+  `fortigate://config/running` with secrets masked) and prompts (`harden_fortigate`,
+  `check_advisory`, `troubleshoot_flow`, `zero_to_firewall`).
+- Structured tool output: every result is also returned as `structuredContent`, and the audits,
+  `policy_lookup` and `get_system_status` declare an `outputSchema`.
+- Infrastructure tools (coverage phase 6), in a new `infrastructure` toolset: `create_vlan` and
+  `delete_vlan` (evaluation interface limit checked), zones (`list_zones`, `create_zone`,
+  `update_zone`, `delete_zone`; names the policies that keep an interface out of a zone),
+  `create_dhcp_server` (range checked against the interface subnet), `delete_dhcp_server`,
+  `revoke_dhcp_leases`, IP pools, schedules, traffic shapers and shaping policies.
+- Administration tools (coverage phase 7), in a new `admin` toolset:
+  - `list_admins`, `create_admin` (trusted hosts required, password policy checked, generated
+    password forced to change, super_admin needs `confirm`), `delete_admin` (refuses the server's
+    own account and the last super_admin).
+  - `list_ssl_vpn_sessions`, `disconnect_ssl_vpn_session`.
+  - `list_automation_stitches` (with trigger counts), `test_automation_stitch` (previews the
+    actions; runs them with `confirm`).
+  - `get_ha_sync_status`: compares cluster members' configuration checksums.
+  - `generate_csr`, `import_certificate` (PEM pair, PKCS#12 or a signed CSR, read from local
+    files that must look like certificates; contents never echoed), `import_ca_certificate`.
+- Streamable HTTP transport (`FORTIGATE_MCP_TRANSPORT=http`) beside stdio. Every request needs the
+  bearer token in `FORTIGATE_MCP_HTTP_TOKEN` (32+ characters, compared in constant time). It
+  listens on loopback by default and refuses a non-loopback address over plain HTTP unless TLS is
+  configured or `FORTIGATE_MCP_ALLOW_PLAINTEXT=true` says a TLS proxy is in front.
+- Several FortiGates from one server: `FORTIGATE_DEVICES` names a YAML/JSON file of devices
+  (host, token or session credentials from environment variables, VDOM, TLS verification,
+  read-only). Every tool then takes an optional `device` argument, and `list_devices` shows them
+  (`check=true` contacts each). Each device has its own read-only switch under the global
+  `FORTIGATE_READ_ONLY` floor; inline secrets need a `chmod 600` file. Without the variable nothing
+  changes.
 
 ### Changed
 - Dependencies refreshed (`httpx` 0.29, `cryptography` 51, `pydantic` 2.14, `ruff` 0.17 and
   others in `uv.lock`). Python 3.14 is supported and tested in CI.
 - Dependabot configuration is in the repository (`.github/dependabot.yml`): weekly, grouped
   updates for `uv` and GitHub Actions.
+- Proxmox lookups read VM configs in parallel (up to 8 at a time) instead of one by one.
+- Kubernetes lists (nodes, services, ingresses, IngressRoutes) follow `limit`/`continue` paging.
+- ROADMAP.md: shipped items moved to **Done**, the API coverage table updated, and what is left
+  listed under **Next**.
 
 ### Fixed
 - `search_api`, `describe_config`, `get_config`, `set_config` and `get_monitor` failed with
@@ -169,16 +153,19 @@ All notable changes to this project are documented here. The format is based on
   left the VIP detached from some policies but not deleted. It now checks every policy first
   and restores the policies it changed when a later step fails. It also refuses a VIP that is a
   member of a VIP group, naming the group, instead of failing at the DELETE.
-
-### Security
-- `FORTIGATE_READ_ONLY` only recognised the exact value `true`: `1`, `yes` or `on` left
-  writes **enabled** without a warning. It now accepts the same forms as `*_VERIFY_SSL`, and
-  any other value stops the server at startup. The startup line always states the mode.
-- `backup_config` wrote to any path the model passed, overwrote existing files and left
-  the backup (admin password hashes, encrypted keys) world-readable. It now writes only inside
-  `FORTIGATE_BACKUP_DIR` (default: the working directory), creates the file with mode 600 and
-  refuses to overwrite one unless `overwrite=true`. **Breaking:** `output_path` is replaced
-  by `filename`.
+- `add_app_control_rule` checked `position` after creating the rule, so a bad value left a new
+  rule at the bottom. It is checked first.
+- `update_address` can change an address's type (range to subnet and back); a subnet now sets
+  `type: ipmask`. Giving two kinds at once, or a new range without both ends, is refused.
+- `move_firewall_policy` tests `before`/`after` by presence, not truthiness.
+- FortiView filters (`get_top_traffic`) are JSON-encoded, so a value with a quote can't break them.
+- A kubeconfig with `insecure-skip-tls-verify` now prints a warning at startup, as
+  `FORTIGATE_VERIFY_SSL=false` does.
+- Cached FortiOS schemas expire after an hour, so a firmware upgrade during a long session is noticed.
+- `fortigate_api` shows encrypted secrets (`ENC ...`) as `<set>`, as `get_config` does, and keeps
+  a query string written into `path` (it was silently dropped). A full URL in `path` is refused.
+- `policy_lookup` and `route_lookup` were hidden in read-only mode because the registry took them
+  for writes. The live suite now checks that every tool it has arguments for really runs.
 
 ## [1.1.3] - 2026-10-11
 
@@ -412,7 +399,8 @@ Initial release: 48 tools for FortiOS 7.6 (system, firewall policies, addresses,
 routing, DNS and DHCP, and a raw `/api/v2/` tool), API-token or session auth with the 7.6 JSON
 login, `FORTIGATE_READ_ONLY`, and FortiOS error details in every failure.
 
-[Unreleased]: https://github.com/ry-ops/fortigate-mcp-server/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/ry-ops/fortigate-mcp-server/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/ry-ops/fortigate-mcp-server/compare/v1.1.3...v2.0.0
 [1.1.3]: https://github.com/ry-ops/fortigate-mcp-server/compare/v0.13.0...v1.1.3
 [0.13.0]: https://github.com/ry-ops/fortigate-mcp-server/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/ry-ops/fortigate-mcp-server/compare/v0.11.0...v0.12.0
