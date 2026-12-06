@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+- ROADMAP.md: shipped items moved to **Done**, the API coverage table updated, and what is left
+  listed under **Next**.
+
 ### Added
 - MCP resources (`fortigate://status`, `fortigate://audit/hardening`, `fortigate://schema/index`,
   `fortigate://config/running` with secrets masked) and prompts (`harden_fortigate`,
