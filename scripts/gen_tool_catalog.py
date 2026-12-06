@@ -32,6 +32,7 @@ TITLES = {
     "identity": "Access and identity: local-in policies, API keys, users, bans",
     "connectivity": "Connectivity: IPsec, SD-WAN, routing neighbours, IPv6",
     "protection": "Protection on any license: threat feeds, URL and DNS lists, ACME",
+    "lifecycle": "Lifecycle: revisions, diffs, restore, reboot, firmware, Security Rating",
     "dns_dhcp": "DNS and DHCP",
     "k8s": "Kubernetes (optional, `K8S_KUBECONFIG`)",
     "pve": "Proxmox VE (optional, `PROXMOX_*`)",

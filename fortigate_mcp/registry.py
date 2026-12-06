@@ -25,6 +25,7 @@ from .tools import (
     fortiguard,
     identity,
     k8s,
+    lifecycle,
     logs,
     nat,
     network,
@@ -52,6 +53,7 @@ TOOLSETS: dict[str, ModuleType] = {
     "identity": identity,
     "connectivity": connectivity,
     "protection": protection,
+    "lifecycle": lifecycle,
     "operations": operations,
     "dns_dhcp": dns_dhcp,
     "config": config,
@@ -61,7 +63,7 @@ TOOLSETS: dict[str, ModuleType] = {
 }
 OPTIONAL = {"k8s": kube_integration.enabled, "pve": pve_integration.enabled}
 
-READ_PREFIXES = ("get_", "list_", "search_", "describe_", "audit_")
+READ_PREFIXES = ("get_", "list_", "search_", "describe_", "audit_", "diff_")
 READ_TOOLS = {"k8s_cluster_overview", "identify_clients"}
 # Write only a file on this machine, never the FortiGate.
 LOCAL_FILE_TOOLS = {"backup_config", "download_certificate"}
@@ -75,12 +77,22 @@ OPEN_WORLD = {
     "k8s_sync_ingress_dns",
     "k8s_sync_node_addresses",
     "identify_clients",
+    "upgrade_firmware",
+    "run_security_rating",
 }
 # Each call has an effect of its own (a new object, a reboot, an arbitrary request).
-NOT_IDEMPOTENT = {"activate_vm_eval_license", "fortigate_api", "rotate_api_key"}
+NOT_IDEMPOTENT = {
+    "activate_vm_eval_license",
+    "fortigate_api",
+    "rotate_api_key",
+    "reboot_fortigate",
+    "restore_config_revision",
+    "upgrade_firmware",
+    "run_security_rating",
+}
 # Writes that only add something new.
-ADDITIVE_PREFIXES = ("create_", "add_")
-NOT_DESTRUCTIVE = {"update_fortiguard", "forticonverter_setup_prompt"}
+ADDITIVE_PREFIXES = ("create_", "add_", "save_")
+NOT_DESTRUCTIVE = {"update_fortiguard", "forticonverter_setup_prompt", "run_security_rating"}
 
 
 def kind(name: str, input_schema: dict[str, Any]) -> str:

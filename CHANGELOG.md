@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- Lifecycle tools (coverage phase 5), in a new `lifecycle` toolset: `list_config_revisions`,
+  `save_config_revision`, `diff_config_revisions` (unified diff against another revision or the
+  running config, secrets masked), `restore_config_revision` and `reboot_fortigate` (both need
+  `confirm=true` and save a local backup first), `upgrade_firmware` (dry-run by default; checks
+  the image is newer and on the upgrade path, backs up, needs FortiGuard and `confirm=true`),
+  `run_security_rating` and `get_security_rating`.
+
+### Added
 - Protection tools that work on any license (coverage phase 4), in a new `protection` toolset:
   - Threat feeds: `list_threat_feeds`, `create_threat_feed`, `refresh_threat_feed`,
     `get_threat_feed_entries`, `delete_threat_feed`.
