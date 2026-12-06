@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/ry-ops/fortigate-mcp-server/releases"><img src="https://img.shields.io/github/v/release/ry-ops/fortigate-mcp-server?color=2dd4bf&label=release" alt="Latest release"></a>
   <a href="https://github.com/ry-ops/fortigate-mcp-server/actions/workflows/ci.yml"><img src="https://github.com/ry-ops/fortigate-mcp-server/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/python-3.10%E2%80%933.13-58a6ff" alt="Python 3.10 to 3.13">
+  <img src="https://img.shields.io/badge/python-3.10%E2%80%933.14-58a6ff" alt="Python 3.10 to 3.14">
   <img src="https://img.shields.io/badge/FortiOS-7.6-58a6ff" alt="FortiOS 7.6">
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/MCP-server-a371f7" alt="MCP server"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3fb950" alt="MIT license"></a>
@@ -22,7 +22,7 @@
 - **It speaks your infrastructure.** Optional integrations read your k3s cluster (Ingress hostnames become FortiGate DNS records; node IPs keep the address objects your policies use in sync) and your Proxmox VE host (every IP and MAC in leases, sessions, FortiView and logs gets the name of the VM behind it).
 - **Safe by default.** A read-only switch refuses every write before it leaves your machine; TLS certificates are verified; tool arguments are checked against their schema before anything is sent; sync tools dry-run first; license activation needs `confirm=true`; a failed port forward rolls itself back; credentials come from the environment (or your keychain), never from tool arguments.
 - **Errors that explain.** FortiOS hides the reason for a failure in the response body (`cli_error`). Every error message includes it, so "HTTP 500" becomes "Addresses/groups cannot be mixed with virtual IPs".
-- **Tested against a real FortiGate.** Every tool was run against FortiOS 7.6.7 on a FortiGate-VM, on top of a unit-test suite that runs in CI on Python 3.10 to 3.13.
+- **Tested against a real FortiGate.** Every tool was run against FortiOS 7.6.7 on a FortiGate-VM, on top of a unit-test suite that runs in CI on Python 3.10 to 3.14.
 
 <p align="center"><img src="docs/architecture.svg" alt="Claude talks MCP to fortigate-mcp-server, which calls the FortiGate REST API and optionally reads k3s and Proxmox; guard rails sit before every write" width="100%"></p>
 
@@ -434,7 +434,7 @@ Variables can also go in a `.env` file next to the server; see [`.env.example`](
 | | Tested | Expected to work |
 |---|---|---|
 | FortiOS | 7.6.7 (build 3704), FortiGate-VM on KVM/Proxmox, permanent evaluation license | Other 7.6 builds and licensed FortiGate-VMs or appliances. 7.4 and older have not been tested; a few endpoints differ (see the field notes). |
-| Python | 3.10, 3.11, 3.12, 3.13 (CI) | |
+| Python | 3.10, 3.11, 3.12, 3.13, 3.14 (CI) | |
 | MCP clients | Claude Code | Claude Desktop and other stdio MCP clients |
 | Integrations | k3s v1.36 with Traefik; Proxmox VE 9.2 | Other Kubernetes distributions (standard Ingress); Proxmox VE 8.x |
 
@@ -452,7 +452,7 @@ python3 scripts/gen_tool_catalog.py        # refresh the tool catalog above
 python3 scripts/build_demo_svg.py          # rebuild docs/demo.svg
 ```
 
-CI runs ruff, the tests on Python 3.10 to 3.13, and a check that the tool catalog matches the code. Each tool module (`fortigate_mcp/tools/*.py`) has a `TOOLS` list and a `handle()` function; `server.py` registers them, and the Kubernetes and Proxmox modules only when configured.
+CI runs ruff, the tests on Python 3.10 to 3.14, and a check that the tool catalog matches the code. Each tool module (`fortigate_mcp/tools/*.py`) has a `TOOLS` list and a `handle()` function; `server.py` registers them, and the Kubernetes and Proxmox modules only when configured.
 
 ## Related
 

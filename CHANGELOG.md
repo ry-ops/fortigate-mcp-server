@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+- Dependencies refreshed (`httpx` 0.29, `cryptography` 51, `pydantic` 2.14, `ruff` 0.17 and
+  others in `uv.lock`). Python 3.14 is supported and tested in CI.
+- Dependabot configuration is in the repository (`.github/dependabot.yml`): weekly, grouped
+  updates for `uv` and GitHub Actions.
+
 ### Fixed
 - `search_api`, `describe_config`, `get_config`, `set_config` and `get_monitor` failed with
   HTTP 403 for a REST API admin with a read-only profile, as the README suggests. FortiOS 7.6.7
