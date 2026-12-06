@@ -135,3 +135,57 @@ async def test_get_monitor_reads_get_endpoints_only(fgt_schema):
         await config.handle("get_monitor", {"endpoint": "system/os/reboot"}, c)
     with pytest.raises(ValueError, match="takes serial_no; not bogus"):
         await config.handle("get_monitor", {"endpoint": "system/ha-peer", "params": {"bogus": 1}}, c)
+
+
+@pytest.fixture
+def fgt_restricted(fgt_schema):
+    """fgt_schema as a non-super_admin profile sees it: the root schema listings answer 403."""
+    c, rec = fgt_schema
+    inner = c.client._transport.handler  # type: ignore[attr-defined]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if request.url.params.get("action") == "schema" and path in ("/api/v2/cmdb/", "/api/v2/monitor/"):
+            rec.requests.append(request)
+            return httpx.Response(403, json={"status": "error", "http_status": 403})
+        if request.url.params.get("action") == "schema" and path.removeprefix("/api/v2/cmdb/") not in SCHEMAS:
+            rec.requests.append(request)
+            return httpx.Response(400, json={"status": "error", "http_status": 400})
+        if path == "/api/v2/monitor/system/os/reboot" and request.method == "GET":
+            return httpx.Response(405, json={"status": "error", "http_status": 405})
+        if path == "/api/v2/monitor/system/bogus":
+            return httpx.Response(404, json={"status": "error", "http_status": 404})
+        return inner(request)
+
+    c.client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return c, rec
+
+
+async def test_schema_tools_work_when_the_profile_cannot_list_endpoints(fgt_restricted):
+    c, rec = fgt_restricted
+    out = await config.handle("describe_config", {"endpoint": "firewall/local-in-policy"}, c)
+    assert out["type"] == "table" and out["key"] == "policyid"
+    out = await config.handle("get_config", {"endpoint": "system/admin"}, c)
+    assert out == [{"name": "admin", "password": "<set>", "admintimeout": 5}]
+    out = await config.handle("set_config", {"endpoint": "log/setting", "fields": {"local-in-deny-unicast": "enable"}}, c)
+    assert out["dry_run"] is True and "local-in-deny-unicast" in out["changes"]
+    out = await config.handle("get_monitor", {"endpoint": "system/ha-peer"}, c)
+    assert out == [{"serial_no": "FGVM1"}]
+    # The 403 is cached: the root listing is asked for once per kind, not on every call.
+    roots = [r for r in rec.requests if r.url.path in ("/api/v2/cmdb/", "/api/v2/monitor/")]
+    assert len(roots) == 2
+
+
+async def test_without_the_endpoint_list_errors_say_why(fgt_restricted):
+    c, rec = fgt_restricted
+    with pytest.raises(ValueError, match="isn't allowed to list"):
+        await config.handle("search_api", {"query": "local-in"}, c)
+    with pytest.raises(ValueError, match="isn't allowed to list"):
+        await config.handle("search_api", {"query": "local-in", "kind": "cmdb"}, c)
+    with pytest.raises(ValueError, match="Unknown configuration endpoint 'router/bogus'.*answered 403"):
+        await config.handle("get_config", {"endpoint": "router/bogus"}, c)
+    with pytest.raises(ValueError, match="Unknown monitor endpoint"):
+        await config.handle("get_monitor", {"endpoint": "system/bogus"}, c)
+    with pytest.raises(ValueError, match="isn't a GET endpoint"):
+        await config.handle("get_monitor", {"endpoint": "system/os/reboot"}, c)
+    assert not any(r.method in ("PUT", "POST", "DELETE") for r in rec.requests)

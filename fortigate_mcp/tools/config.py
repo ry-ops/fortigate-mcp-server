@@ -12,7 +12,7 @@ from __future__ import annotations
 import difflib
 from typing import Any
 
-from ..client import FortiGateClient
+from ..client import FortiGateAPIError, FortiGateClient
 from ._common import (
     BOOL,
     INT,
@@ -29,6 +29,14 @@ from ._common import (
 
 CMDB, MONITOR = "/api/v2/cmdb", "/api/v2/monitor"
 SECRET = "<set>"
+# FortiOS 7.6.7 answers 403 to the root schema listings (/api/v2/cmdb/?action=schema,
+# /api/v2/monitor/?action=schema) for a read-only REST API admin profile, while it still serves
+# each endpoint's own schema. The tools fall back to that.
+NO_INDEX = (
+    "This token's admin profile isn't allowed to list the API schema (FortiOS answered 403), so "
+    "endpoints can't be searched; a super_admin token can. Name the endpoint directly, e.g. router/bgp; "
+    "describe_config, get_config, set_config and get_monitor still work."
+)
 
 TOOLS = [
     {
@@ -119,10 +127,24 @@ def _norm(endpoint: str) -> str:
     return e
 
 
-async def _cmdb_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    cached = getattr(client, "_cmdb_index", None)
-    if cached is None:
-        resp = results(await client.get(f"{CMDB}/", {**v, "action": "schema"}))
+async def _root_schema(client: FortiGateClient, path: str, v: dict[str, Any]) -> Any:
+    """The root schema listing, or None when the token's profile may not read it (403)."""
+    try:
+        return await client.get(path, {**v, "action": "schema"})
+    except FortiGateAPIError as e:
+        if e.status == 403:
+            return None
+        raise
+
+
+async def _cmdb_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
+    """Every cmdb endpoint, or None when the profile can't list them."""
+    if hasattr(client, "_cmdb_index"):
+        return client._cmdb_index  # type: ignore[attr-defined]
+    raw = await _root_schema(client, f"{CMDB}/", v)
+    cached: dict[str, dict[str, Any]] | None = None
+    if raw is not None:
+        resp = results(raw)
         cached = {
             f"{r['path']}/{r['name']}": {
                 "category": r["schema"].get("category"),
@@ -131,14 +153,17 @@ async def _cmdb_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, d
             }
             for r in resp if isinstance(r, dict) and "schema" in r
         }
-        client._cmdb_index = cached  # type: ignore[attr-defined]
+    client._cmdb_index = cached  # type: ignore[attr-defined]
     return cached
 
 
-async def _monitor_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    cached = getattr(client, "_monitor_index", None)
-    if cached is None:
-        resp = await client.get(f"{MONITOR}/", {**v, "action": "schema"})
+async def _monitor_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str, dict[str, Any]] | None:
+    """Every monitor endpoint with its method and parameters, or None when the profile can't list them."""
+    if hasattr(client, "_monitor_index"):
+        return client._monitor_index  # type: ignore[attr-defined]
+    resp = await _root_schema(client, f"{MONITOR}/", v)
+    cached: dict[str, dict[str, Any]] | None = None
+    if resp is not None:
         cached = {}
         for d in (resp.get("directory") if isinstance(resp, dict) else None) or []:
             action = d.get("action", "select")
@@ -150,7 +175,7 @@ async def _monitor_index(client: FortiGateClient, v: dict[str, Any]) -> dict[str
                 "supported": d.get("supported", True),
                 "params": [p.get("name") for p in req.get("parameters") or []],
             }
-        client._monitor_index = cached  # type: ignore[attr-defined]
+    client._monitor_index = cached  # type: ignore[attr-defined]
     return cached
 
 
@@ -158,11 +183,20 @@ async def _schema(client: FortiGateClient, v: dict[str, Any], endpoint: str) -> 
     cache = client.__dict__.setdefault("_endpoint_schemas", {})
     if endpoint not in cache:
         index = await _cmdb_index(client, v)
-        if endpoint not in index:
+        if index is not None and endpoint not in index:
             close = difflib.get_close_matches(endpoint, index, n=5, cutoff=0.6)
             hint = f" Did you mean: {', '.join(close)}?" if close else " Try search_api."
             raise ValueError(f"Unknown configuration endpoint '{endpoint}'.{hint}")
-        cache[endpoint] = results(await client.get(f"{CMDB}/{endpoint}", {**v, "action": "schema"}))
+        try:
+            sch = results(await client.get(f"{CMDB}/{endpoint}", {**v, "action": "schema"}))
+        except FortiGateAPIError as e:
+            # Without the index, an unknown endpoint is only found out here (FortiOS answers 400 or 404).
+            if index is None and e.status in (400, 404):
+                raise ValueError(f"Unknown configuration endpoint '{endpoint}'. {NO_INDEX}") from None
+            raise
+        if not isinstance(sch, dict):
+            raise ValueError(f"No schema for '{endpoint}'")
+        cache[endpoint] = sch
     return cache[endpoint]
 
 
@@ -326,14 +360,18 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         words = [w for w in args["query"].lower().replace("/", " ").split() if w]
         kind = (args.get("kind") or "both").lower()
         hits: list[tuple[int, dict[str, Any]]] = []
+        cmdb_index = await _cmdb_index(client, v) if kind in ("cmdb", "both") else None
+        monitor_index = await _monitor_index(client, v) if kind in ("monitor", "both") else None
+        if cmdb_index is None and monitor_index is None:
+            raise ValueError(NO_INDEX)
         if kind in ("cmdb", "both"):
-            for ep, meta in (await _cmdb_index(client, v)).items():
+            for ep, meta in (cmdb_index or {}).items():
                 s = _score(words, ep, meta["help"])
                 if s:
                     hits.append((s, {"kind": "cmdb", "endpoint": ep, "type": meta["category"],
                                      "key": meta["mkey"], "help": meta["help"]}))
         if kind in ("monitor", "both"):
-            for ep, meta in (await _monitor_index(client, v)).items():
+            for ep, meta in (monitor_index or {}).items():
                 s = _score(words, ep, meta["help"])
                 if s and meta["supported"]:
                     hits.append((s, {"kind": "monitor", "endpoint": ep, "method": meta["method"],
@@ -372,6 +410,19 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
     elif name == "get_monitor":
         endpoint = _norm(args["endpoint"])
         index = await _monitor_index(client, v)
+        params = dict(args.get("params") or {})
+        if index is None:
+            # No index to check the method against. A GET can't act on the FortiGate: an endpoint that
+            # needs POST answers 405, so the read stays safe without the check.
+            try:
+                return results(await client.get(f"{MONITOR}/{endpoint}", {**v, **params}))
+            except FortiGateAPIError as e:
+                if e.status == 404:
+                    raise ValueError(f"Unknown monitor endpoint '{endpoint}'. {NO_INDEX}") from None
+                if e.status == 405:
+                    raise ValueError(f"monitor/{endpoint} isn't a GET endpoint; it acts on the FortiGate, so use "
+                                     "a dedicated tool or fortigate_api deliberately") from None
+                raise
         meta = index.get(endpoint)
         if meta is None:
             close = difflib.get_close_matches(endpoint, index, n=5, cutoff=0.6)
@@ -379,7 +430,6 @@ async def handle(name: str, args: dict[str, Any], client: FortiGateClient) -> An
         if meta["method"] != "GET":
             raise ValueError(f"monitor/{endpoint} is a {meta['method']} endpoint that acts on the FortiGate; "
                              "use a dedicated tool or fortigate_api deliberately")
-        params = dict(args.get("params") or {})
         unknown = [p for p in params if meta["params"] and p not in meta["params"]]
         if unknown:
             raise ValueError(f"monitor/{endpoint} takes {', '.join(meta['params'])}; not {', '.join(unknown)}")

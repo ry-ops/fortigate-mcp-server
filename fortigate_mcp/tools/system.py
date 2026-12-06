@@ -255,11 +255,21 @@ async def audit_admin_access(
 
     async def read(path: str) -> Any:
         try:
-            return results(await client.get(path, v))
+            resp = await client.get(path, v)
         except FortiGateAPIError as e:
             add("info", "not_checked", path, f"Could not read: {e}",
                 "Use a token with read access to this path")
             return None
+        rows = results(resp)
+        # FortiOS counts entries the token's profile may not see (super_admin accounts, for a
+        # non-super_admin profile) in matched_count but leaves them out of results.
+        matched = resp.get("matched_count") if isinstance(resp, dict) else None
+        if isinstance(rows, list) and isinstance(matched, int) and matched > len(rows):
+            add("warn", "not_checked", path,
+                f"{matched - len(rows)} of {matched} entries are hidden from this token's admin profile, "
+                "so they were not audited",
+                "Run the audit with a super_admin token, or check these accounts in the GUI")
+        return rows
 
     status, admins, api_users, interfaces, local_in, pw_policy = await asyncio.gather(
         client.get("/api/v2/monitor/system/status", v),

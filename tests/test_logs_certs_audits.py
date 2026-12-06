@@ -345,3 +345,16 @@ async def test_wan_admin_access_limited_by_local_in_is_info(fgt):
     out = await system.handle("audit_admin_access", {"check_hashes": False}, c)
     wan = next(f for f in out["findings"] if f["check"] == "wan_admin_access")
     assert wan["severity"] == "info" and "local-in allowlist" in wan["detail"]
+
+
+async def test_audit_admin_access_says_when_admins_are_hidden_from_the_token(fgt):
+    """A non-super_admin profile can't see super_admin accounts; FortiOS still counts them."""
+    c, rec = fgt
+    _audit_responses(rec, version="v7.6.7")
+    rec.respond("GET", "/api/v2/cmdb/system/admin", 200, {"matched_count": 1, "results": []})
+    rec.respond("GET", "/api/v2/cmdb/system/api-user", 200, {"matched_count": 2, "results": [
+        {"name": "mcp-api", "accprofile": "mcp-readonly", "trusthost": [{"ipv4-trusthost": "10.0.0.5 255.255.255.255"}]}]})
+    out = await system.handle("audit_admin_access", {"check_hashes": False}, c)
+    hidden = {f["object"]: f["detail"] for f in out["findings"] if f["check"] == "not_checked"}
+    assert hidden["/api/v2/cmdb/system/admin"].startswith("1 of 1 entries are hidden")
+    assert hidden["/api/v2/cmdb/system/api-user"].startswith("1 of 2 entries are hidden")
