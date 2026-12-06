@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- `search_api`, `describe_config`, `get_config`, `set_config` and `get_monitor` failed with
+  HTTP 403 for a REST API admin with a read-only profile, as the README suggests. FortiOS 7.6.7
+  refuses such a profile the root schema listing (`/api/v2/cmdb/?action=schema`) but serves each
+  endpoint's own schema. The tools now fall back to that, and `search_api` explains why it
+  can't search instead of returning a bare 403.
+- `audit_admin_access` reported nothing about administrators and API users that the token's
+  profile can't see. FortiOS counts super_admin accounts in `matched_count` but leaves them out
+  of the results for other profiles, so the audit looked clean. It now warns how many entries
+  were hidden and not audited.
+
 ## [1.1.3] - 2026-10-11
 
 The first 1.x release. Versions 1.0.0 to 1.1.2 were never published.
