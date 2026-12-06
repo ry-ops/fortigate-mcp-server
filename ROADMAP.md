@@ -21,14 +21,20 @@ client can hold in context. So the aim is:
 
 ---
 
-## Do first
+## Next
 
-1. **Fix the read-only switch failing open** (bug 1). It is the server's main safety promise.
-2. **Make `delete_port_forward` all-or-nothing** (bug 2).
-3. **Lock down `backup_config` output** (bug 3).
-4. **Tool annotations and hiding write tools in read-only mode** (improvements 1 and 2).
-5. **`ruff format` across the repo and in CI** (improvement 9), done alone in one PR so later diffs stay readable.
-6. **`policy_lookup`, `clear_sessions` and the missing update tools** (coverage, phase 1).
+Everything in the 2026-12-05 review except the items below has shipped (see **Done**).
+
+1. **Multiple FortiGates** (improvement 7). Needs a design: a `device` argument on every tool,
+   per-device read-only switches and caches, and how the audits report across devices.
+2. **Streamable HTTP transport** (improvement 8). Needs authentication in front of it before it is
+   safe to run beside a firewall; stdio stays the default.
+3. **Packet capture** (phase 5). Blocked on a FortiOS build where `monitor system/sniffer` works.
+4. **PyPI publishing** (part of improvement 14), so `uvx fortigate-mcp-server` works without the
+   git URL. Needs a PyPI project and trusted-publisher setup by the owner.
+5. **Remaining coverage gaps** in the table below (zones and VLANs, admins, schedules, IP pools,
+   shapers, DHCP server create, HA failover, automation stitches, SSL VPN sessions, certificate
+   import and CSR).
 
 ---
 
@@ -141,36 +147,36 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 |---|---|---|---|
 | System status, license, resources | monitor system/status, license/status, resource/usage | Dedicated | — |
 | Interfaces | cmdb system/interface, monitor system/interface | Partial | create/delete VLAN, loopback, aggregate; zones (`system/zone`); interface traffic history |
-| Admins and API users | cmdb system/admin, api-user, accprofile | Partial (audit, MFA) | create/delete admin, admin profiles, rotate API key (`monitor system/api-user/generate-key`) |
-| Firewall policies | cmdb firewall/policy, monitor firewall/policy | Partial | **policy lookup** (`monitor firewall/policy-lookup`); reset hit counts; IPv6 fields (`srcaddr6`/`dstaddr6`, merged into firewall/policy in 7.x); unused-object and shadowed-policy analysis |
-| Addresses and services | firewall/address, addrgrp, service/custom, service/group | Partial | `address6`/`addrgrp6`; `update_service`, `get_service`; schedules (`firewall.schedule/*`) |
-| Local-in policies | cmdb firewall/local-in-policy | Generic (read in audits) | CRUD with a lockout guard, since the audits recommend them |
-| Sessions | monitor firewall/sessions | Partial | **close/clear sessions** (`monitor firewall/session/close`, `clear_all`) |
-| NAT | firewall/vip, vipgrp, ippool, central-snat-map | Partial (port forwards) | update VIP, static NAT without port forwarding, VIP groups, IP pools (SNAT) |
+| Admins and API users | cmdb system/admin, api-user, accprofile | Partial (audit, MFA, API users, key rotation, profiles) | create/delete admin |
+| Firewall policies | cmdb firewall/policy, monitor firewall/policy | Partial (lookup, counters) | IPv6 fields (`srcaddr6`/`dstaddr6`, merged into firewall/policy in 7.x); unused-object and shadowed-policy analysis |
+| Addresses and services | firewall/address, addrgrp, service/custom, service/group | Partial (`address6`, services) | `addrgrp6`; schedules (`firewall.schedule/*`) |
+| Local-in policies | cmdb firewall/local-in-policy | Dedicated (CRUD with a lockout guard) | — |
+| Sessions | monitor firewall/sessions | Dedicated | — |
+| NAT | firewall/vip, vipgrp, ippool, central-snat-map | Partial (port forwards, update) | static NAT without port forwarding, VIP groups, IP pools (SNAT) |
 | Internet Service DB | firewall/internet-service-* | Generic | lookup of an IP or name to its ISDB entry (licensed units) |
 | Traffic shaping | firewall.shaper/*, firewall/shaping-policy | Generic | shapers and shaping policies |
-| Routing (static) | router/static, monitor router/ipv4 | Partial | update static route, IPv6 (`router/static6`, `monitor router/ipv6`), policy routes (`router/policy`), route lookup (`monitor router/lookup`) |
-| Dynamic routing | router/bgp, ospf, rip, prefix-list, route-map; monitor router/bgp/*, ospf/* | Generic | BGP/OSPF neighbor status in one read tool |
-| SD-WAN | system/sdwan; monitor virtual-wan/health-check, members, sla-log | Generic | SD-WAN status (members, SLA, health checks) |
-| IPsec VPN | vpn.ipsec/phase1-interface, phase2-interface; monitor vpn/ipsec | Generic | tunnel status; bring up/down/reset a tunnel; site-to-site and dial-up wizards that check both phases match |
+| Routing (static) | router/static, monitor router/ipv4 | Dedicated (incl. IPv6, policy routes read, lookup) | policy route create/delete |
+| Dynamic routing | router/bgp, ospf, rip, prefix-list, route-map; monitor router/bgp/*, ospf/* | Partial (neighbour status) | — (config through generic tools) |
+| SD-WAN | system/sdwan; monitor virtual-wan/health-check, members, sla-log | Partial (status) | — |
+| IPsec VPN | vpn.ipsec/phase1-interface, phase2-interface; monitor vpn/ipsec | Partial (status, up/down) | site-to-site and dial-up wizards that check both phases match |
 | SSL VPN | vpn.ssl/settings, monitor vpn/ssl | Generic (audited) | session list and disconnect. Note: 7.6.3 removed SSL VPN tunnel mode on some models; the audit should say whether it applies |
-| Users and authentication | user/local, group, ldap, radius, saml, fsso; monitor user/firewall, banned | Generic | authenticated users and deauth; banned/quarantined IPs and clear; local users |
-| DNS | system/dns, dns-server, dns-database | Partial | update a record or zone (today it is delete and re-add); update system DNS |
+| Users and authentication | user/local, group, ldap, radius, saml, fsso; monitor user/firewall, banned | Partial (firewall users, deauth, banned IPs) | local users |
+| DNS | system/dns, dns-server, dns-database | Partial (record update) | update a zone; update system DNS |
 | DHCP | system.dhcp/server, monitor system/dhcp | Partial | create/delete a DHCP server, IP ranges, revoke a lease (`monitor system/dhcp/revoke`) |
 | App control | application/list, name | Dedicated | create/clone a profile |
-| Other security profiles | ips/sensor, antivirus/profile, webfilter/*, dnsfilter/*, file-filter, dlp, emailfilter, waf | Partial (list, audit) | web filter URL lists and DNS filter domain lists (usable on the evaluation license); IPS sensor create/edit (licensed) |
-| Threat feeds | system/external-resource | Generic | **external block lists** (IP/domain/URL feeds) for policies and DNS filter; useful on every license |
-| Certificates | vpn.certificate/*, monitor system/available-certificates | Partial | import a cert and key; CSR; **ACME (Let's Encrypt) admin certificate**, the clean fix for the README's TLS section |
+| Other security profiles | ips/sensor, antivirus/profile, webfilter/*, dnsfilter/*, file-filter, dlp, emailfilter, waf | Partial (list, audit, URL and DNS lists) | IPS sensor create/edit (licensed) |
+| Threat feeds | system/external-resource | Dedicated | — |
+| Certificates | vpn.certificate/*, monitor system/available-certificates | Partial (list, download, ACME, admin cert) | import a cert and key; CSR |
 | Logging | cmdb log.*; /api/v2/log/* | Dedicated | log settings per type (`log/setting` severity, local-out); raw log download |
 | HA | system/ha; monitor system/ha-* | Partial (status) | failover (`monitor system/ha-failover`), config sync checks |
-| FortiGuard and firmware | monitor system/fortiguard/*, firmware | Partial | firmware upgrade with confirm, backup first, and the upgrade path check |
-| Config lifecycle | monitor system/config/backup, restore, config-revision | Partial (backup) | revisions list and diff; restore with confirm; reboot/shutdown with confirm |
+| FortiGuard and firmware | monitor system/fortiguard/*, firmware | Dedicated | — |
+| Config lifecycle | monitor system/config/backup, restore, config-revision | Dedicated (shutdown left to the generic tools) | — |
 | Automation | system/automation-stitch, -trigger, -action | Generic | list and test stitches |
 | SNMP, NTP, email, alerts | system.snmp/*, system/ntp, email-server, alertemail | Generic (NTP audited) | — (generic tools are enough) |
-| VDOMs | system/vdom, system/settings | Generic | list VDOMs; the `vdom` argument exists on every tool but nothing lists them |
+| VDOMs | system/vdom, system/settings | Partial (`list_vdoms`) | — the `vdom` argument exists on every tool but nothing lists them |
 | Security Fabric | system/csf, monitor system/csf | Generic | — |
-| Security Rating | /api/v2/service/security-rating | None | run the Security Rating report and merge it with `audit_hardening` (licensed) |
-| Packet capture and sniffer | /api/v2/service/sniffer, firewall/sniffer | None | start/stop a capture and download the pcap, with a size limit |
+| Security Rating | /api/v2/service/security-rating | Partial (run, results) | merge it with `audit_hardening` (licensed) |
+| Packet capture and sniffer | /api/v2/service/sniffer, firewall/sniffer | None | start/stop a capture and download the pcap, with a size limit. `monitor system/sniffer` answers 404 on 7.6.7 (evaluation); needs a unit where it works |
 | Managed FortiSwitch / FortiAP / FortiExtender | switch-controller/*, wireless-controller/*, extender-controller/* | Generic | out of scope for the lab target; generic tools only |
 | ZTNA / proxy policies | firewall/access-proxy, proxy-policy, ztna/* | Generic | — |
 
@@ -192,4 +198,20 @@ Status: **Dedicated** = purpose-built tools; **Partial** = some dedicated tools,
 
 ## Done
 
-_Nothing yet._
+All in the next release (after v1.1.3). PRs are stacked; merge in order.
+
+| PR | What |
+|---|---|
+| #4 | Schema tools work with a read-only API profile (403 on the root index); audits report hidden entries |
+| #5 | Bugs 1-3: read-only switch fails closed; `delete_port_forward` all-or-nothing with VIP-group check; `backup_config` locked to `FORTIGATE_BACKUP_DIR`, mode 600, no overwrite |
+| #6 | Engineering 17: Dependabot; dependency upgrades |
+| #7 | Engineering 9: `ruff format` and its CI check |
+| #8 | Improvements 1-3: annotations, write tools hidden in read-only mode, `FORTIGATE_TOOLSETS`; bug 11 (enums) |
+| #9 | Bugs 4-10; engineering 12-13 (parallel Proxmox lookups, Kubernetes paging) |
+| #10 | Engineering 10, 11, 14-16: tests, GET retries, release workflow (no PyPI yet), live suite, ADR 0001 |
+| #11 | Coverage phase 1: daily operations |
+| #12 | Coverage phase 2: access and identity, local-in lockout guard |
+| #13 | Coverage phase 3: connectivity (IPsec, SD-WAN, neighbours, IPv6) |
+| #14 | Coverage phase 4: threat feeds, URL and DNS lists, ACME |
+| #15 | Coverage phase 5: revisions, diff, restore, reboot, firmware, Security Rating (no packet capture) |
+| #16 | Improvements 4-6: structured output, resources, prompts; lookups visible in read-only mode |
