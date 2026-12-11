@@ -116,7 +116,7 @@ def test_tools_page_and_machine_files(site, built):
     assert urls == [site["SITE"], site["SITE"] + "tools/"]
     llms = (built / "llms.txt").read_text()
     assert llms.startswith("# fortigate-mcp-server\n\n> ")
-    assert "https://ry-ops.dev" in llms
+    assert "Made by ry-ops: https://ry-ops.dev" in llms.splitlines()  # a whole line, not a substring
     full = (built / "llms-full.txt").read_text()
     assert all(f"- {n} (" in full for n in names)
     assert json.loads((built / "site.webmanifest").read_text())["start_url"] == site["SITE"]
