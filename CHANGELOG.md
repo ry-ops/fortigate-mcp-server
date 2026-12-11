@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- A project site on GitHub Pages (https://ry-ops.github.io/fortigate-mcp-server/), generated from
+  the README and the tool registry by `site/build.py` and deployed by `.github/workflows/pages.yml`.
+
 ## [2.0.0] - 2026-12-06
 
 The largest release so far: 92 tools in 1.1.3, 180 now, in 23 toolsets, plus MCP resources and
