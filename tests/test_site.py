@@ -140,5 +140,18 @@ def test_footer_about_is_plain(built):
     assert "ry-ops.dev" in text
     assert "free for anyone to use under the MIT license" in text
     assert "doesn't make fortigate-mcp-server" in text
-    for word in ("push", "main", "drift", "repository", "repo", "README", "firmware", "commit", "deploy", "in the open", "registry", "fork"):
+    for word in (
+        "push",
+        "main",
+        "drift",
+        "repository",
+        "repo",
+        "README",
+        "firmware",
+        "commit",
+        "deploy",
+        "in the open",
+        "registry",
+        "fork",
+    ):
         assert not re.search(rf"\b{re.escape(word)}\b", text), f"footer about uses jargon: {word!r}"
