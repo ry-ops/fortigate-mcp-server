@@ -104,6 +104,13 @@ Each new site meets every line, or says in its pull request why a line doesn't a
       `github-pages` artifact of the pull request's build.
 - [ ] The Pages workflow builds on pull requests even before Pages is turned on (only the deploy
       job talks to Pages), so the first PR's build is a real check.
+- [ ] **The footer's about text names Ryan and reads for people who don't write code.** It opens
+      "Hi, I'm Ryan", says ry-ops is the name I make things under, says in plain words what the
+      project does (and, where someone else makes the product it works with, that they don't make
+      this one), and points to ry-ops.dev. No jargon: not "push to main", "drift", "repository",
+      "README", "registry", "fork" or "in the open"; "rebuilds itself every time I make a change"
+      says the same thing. Say "free" only where the project has an open licence. A test checks the
+      name, ry-ops.dev and the banned words. (Carried over from m5stack-lab/Liner.)
 
 ## What proxmox-mcp-server's site added over m0n0
 
