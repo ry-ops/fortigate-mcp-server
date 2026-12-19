@@ -132,10 +132,11 @@ class KubeClient:
                 (c["status"] for c in n.get("status", {}).get("conditions", []) if c["type"] == "Ready"),
                 "Unknown",
             )
+            # Label keys, not URLs: "node-role.kubernetes.io/<role>".
             roles = sorted(
-                k.split("/", 1)[1]
-                for k in n["metadata"].get("labels", {})
-                if k.startswith("node-role.kubernetes.io/")
+                role
+                for prefix, slash, role in (k.partition("/") for k in n["metadata"].get("labels", {}))
+                if prefix == "node-role.kubernetes.io" and slash
             )
             out.append(
                 {
